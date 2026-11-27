@@ -25,7 +25,10 @@ vi.mock("@/features/page/queries/page-query.ts", () => ({
 vi.mock("@/features/user/atoms/current-user-atom", async () => ({
   userAtom: (await import("jotai")).atom({ id: "self" }),
 }));
-vi.mock("@/lib/time.ts", () => ({ formattedDate: (date: string) => date }));
+vi.mock("@/lib/time.ts", () => ({
+  formattedDate: (date: string) => date,
+  timeAgo: (date: string) => `ago ${date}`,
+}));
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
@@ -60,13 +63,14 @@ it.each([undefined, space.id])(
     );
 
     const [mine, other, unattributed] = screen
-      .getAllByRole("row")
-      .map((row) => within(row).getAllByRole("cell").pop());
+      .getAllByRole("listitem")
+      .map((row) => row.querySelector('[data-slot="page-list-meta"]') as HTMLElement);
     expect(within(mine).getByText("You")).toBeTruthy();
     expect(within(mine).getByText("AM")).toBeTruthy();
     expect(within(other).getByText("Amara Chen")).toBeTruthy();
     expect(within(other).getByText("AC")).toBeTruthy();
-    expect(within(other).getByText("2026-11-18")).toBeTruthy();
-    expect(unattributed.textContent).toBe("2026-11-18");
+    expect(within(other).getByText("ago 2026-11-18")).toBeTruthy();
+    expect(other.getAttribute("title")).toBe("2026-11-18");
+    expect(unattributed.textContent).toBe("ago 2026-11-18");
   },
 );

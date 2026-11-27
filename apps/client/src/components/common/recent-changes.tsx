@@ -1,28 +1,21 @@
-import {
-  Text,
-  Group,
-  UnstyledButton,
-  Badge,
-  Table,
-  Button,
-  Box,
-} from "@mantine/core";
+import { Text } from "@mantine/core";
 import { useAtomValue } from "jotai";
-import { Link } from "react-router-dom";
 import { CustomAvatar } from "@/components/ui/custom-avatar.tsx";
 import PageListSkeleton from "@/components/ui/page-list-skeleton.tsx";
 import { buildPageUrl, getPageTitle } from "@/features/page/page.utils.ts";
-import { formattedDate } from "@/lib/time.ts";
+import { formattedDate, timeAgo } from "@/lib/time.ts";
+import {
+  PageList,
+  PageListLoadMore,
+  PageListRow,
+} from "@/components/common/page-list";
 import { useRecentChangesQuery } from "@/features/page/queries/page-query.ts";
 import { usePagePrefetch } from "@/features/page/hooks/use-page-prefetch";
 import { PageListIcon } from "@/components/common/page-list-icon";
 import { IconFiles } from "@tabler/icons-react";
 import { EmptyState } from "@/components/ui/empty-state.tsx";
-import { getSpaceUrl } from "@/lib/config.ts";
 import { useTranslation } from "react-i18next";
-import { getInitialsColor } from "@/lib/get-initials-color.ts";
 import { userAtom } from "@/features/user/atoms/current-user-atom";
-import rowClasses from "@/components/ui/clickable-table-row.module.css";
 
 interface Props {
   spaceId?: string;
@@ -46,82 +39,48 @@ export default function RecentChanges({ spaceId }: Props) {
 
   return pages.length > 0 ? (
     <>
-      <Table.ScrollContainer minWidth={500}>
-        <Table highlightOnHover verticalSpacing="sm">
-          <Table.Tbody>
-            {pages.map((page) => (
-              <Table.Tr key={page.id} className={rowClasses.row}>
-                <Table.Td>
-                  <UnstyledButton
-                    className={rowClasses.link}
-                    component={Link}
-                    to={buildPageUrl(page?.space.slug, page.slugId, page.title)}
-                    onMouseEnter={() => prefetchPage(page.id)}
-                    onMouseLeave={cancelPagePrefetch}
-                  >
-                    <Group wrap="nowrap">
-                      <PageListIcon icon={page.icon} isBase={page.isBase} />
-
-                      <Text fw={500} size="md" lineClamp={1}>
-                        {getPageTitle(page.title, page.isBase, t)}
-                      </Text>
-                    </Group>
-                  </UnstyledButton>
-                </Table.Td>
-                {!spaceId && (
-                  <Table.Td>
-                    <Badge
-                      color={getInitialsColor(page?.space.name)}
-                      variant="light"
-                      component={Link}
-                      to={getSpaceUrl(page?.space.slug)}
-                      style={{ cursor: "pointer" }}
-                    >
-                      {page?.space.name}
-                    </Badge>
-                  </Table.Td>
-                )}
-                <Table.Td>
-                  <Group gap="xs" wrap="nowrap">
-                    {page.lastUpdatedBy && (
+      <PageList>
+        {pages.map((page) => {
+          const editor = page.lastUpdatedBy;
+          return (
+            <PageListRow
+              key={page.id}
+              to={buildPageUrl(page?.space.slug, page.slugId, page.title)}
+              onMouseEnter={() => prefetchPage(page.id)}
+              onMouseLeave={cancelPagePrefetch}
+              icon={<PageListIcon icon={page.icon} isBase={page.isBase} />}
+              title={getPageTitle(page.title, page.isBase, t)}
+              space={spaceId ? null : page.space}
+              metaTitle={formattedDate(page.updatedAt)}
+              meta={
+                <>
+                  {editor && (
+                    <>
                       <CustomAvatar
-                        name={page.lastUpdatedBy.name}
-                        avatarUrl={page.lastUpdatedBy.avatarUrl}
-                        size={30}
+                        name={editor.name}
+                        avatarUrl={editor.avatarUrl}
+                        size={18}
                         radius="xl"
                         aria-hidden="true"
                       />
-                    )}
-                    <Box miw={0}>
-                      {page.lastUpdatedBy && (
-                        <Text size="sm" lineClamp={1}>
-                          {page.lastUpdatedBy.id === currentUser?.id
-                            ? t("You")
-                            : page.lastUpdatedBy.name}
-                        </Text>
-                      )}
-                      <Text c="dimmed" size="xs" fw={500} style={{ whiteSpace: "nowrap" }}>
-                        {formattedDate(page.updatedAt)}
-                      </Text>
-                    </Box>
-                  </Group>
-                </Table.Td>
-              </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
-      </Table.ScrollContainer>
+                      <span className="hidden max-w-[120px] truncate text-muted-foreground md:inline">
+                        {editor.id === currentUser?.id ? t("You") : editor.name}
+                      </span>
+                      <span aria-hidden>·</span>
+                    </>
+                  )}
+                  <span>{timeAgo(page.updatedAt)}</span>
+                </>
+              }
+            />
+          );
+        })}
+      </PageList>
       {hasNextPage && (
-        <Button
-          variant="subtle"
-          fullWidth
-          mt="sm"
-          mb="xl"
+        <PageListLoadMore
           onClick={() => fetchNextPage()}
           loading={isFetchingNextPage}
-        >
-          {t("Load more")}
-        </Button>
+        />
       )}
     </>
   ) : (

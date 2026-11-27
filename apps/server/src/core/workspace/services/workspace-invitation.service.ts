@@ -7,6 +7,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { AcceptInviteDto, InviteUserDto } from '../dto/invitation.dto';
+import { CreateMemberDto } from '../dto/create-member.dto';
 import { UserRepo } from '@docmost/db/repos/user/user.repo';
 import { InjectKysely } from 'nestjs-kysely';
 import { KyselyDB } from '@docmost/db/types/kysely.types';
@@ -398,6 +399,116 @@ export class WorkspaceInvitationService {
 
     const authToken = await this.sessionService.createSessionAndToken(newUser);
     return { authToken };
+  }
+
+  /**
+   * Create a member account directly with a password chosen by the admin.
+   * Used instead of email invites on instances without SMTP.
+   */
+  async createMember(
+    dto: CreateMemberDto,
+    workspace: Workspace,
+    authUser: User,
+  ): Promise<{ id: string; name: string; email: string; role: string }> {
+    if (isAdminActingOnOwner(authUser.role, dto.role)) {
+      throw new ForbiddenException();
+    }
+
+    const email = dto.email.trim().toLowerCase();
+    validateSsoEnforcement(workspace);
+    validateAllowedEmail(email, workspace);
+
+    const existing = await this.db
+      .selectFrom('users')
+      .select(['id'])
+      .where('email', '=', email)
+      .where('workspaceId', '=', workspace.id)
+      .executeTakeFirst();
+    if (existing) {
+      throw new BadRequestException('A member with this email already exists');
+    }
+
+    let newUser: User;
+    try {
+      await executeTx(this.db, async (trx) => {
+        newUser = await this.userRepo.insertUser(
+          {
+            name: dto.name.trim(),
+            email,
+            emailVerifiedAt: new Date(),
+            password: dto.password,
+            role: dto.role,
+            invitedById: authUser.id,
+            workspaceId: workspace.id,
+          },
+          trx,
+          {
+            pageEditMode: getWorkspaceDefaultPageEditMode(workspace),
+            locale: getWorkspaceDefaultLocale(workspace),
+          },
+        );
+
+        await this.groupUserRepo.addUserToDefaultGroup(
+          newUser.id,
+          workspace.id,
+          trx,
+        );
+
+        if (dto.groupIds?.length) {
+          const validGroups = await trx
+            .selectFrom('groups')
+            .select(['id'])
+            .where('groups.id', 'in', dto.groupIds)
+            .where('groups.workspaceId', '=', workspace.id)
+            .execute();
+          if (validGroups.length) {
+            await trx
+              .insertInto('groupUsers')
+              .values(
+                validGroups.map((g) => ({ userId: newUser.id, groupId: g.id })),
+              )
+              .onConflict((oc) => oc.columns(['userId', 'groupId']).doNothing())
+              .execute();
+          }
+        }
+
+        // a pending invite for the same email is now redundant
+        await trx
+          .deleteFrom('workspaceInvitations')
+          .where('email', '=', email)
+          .where('workspaceId', '=', workspace.id)
+          .execute();
+      });
+    } catch (err: any) {
+      this.logger.error(`createMember - ${err}`);
+      if (String(err?.message).includes('unique constraint')) {
+        throw new BadRequestException('A member with this email already exists');
+      }
+      throw new BadRequestException('Failed to create member');
+    }
+
+    this.auditService.log({
+      event: AuditEvent.USER_CREATED,
+      resourceType: AuditResource.USER,
+      resourceId: newUser.id,
+      changes: {
+        after: { name: newUser.name, email: newUser.email, role: dto.role },
+      },
+      metadata: { source: 'admin_created' },
+    });
+
+    if (this.environmentService.isCloud()) {
+      await this.billingQueue.add(QueueJob.STRIPE_SEATS_SYNC, {
+        workspaceId: workspace.id,
+      });
+    }
+
+    return {
+      id: newUser.id,
+      name: newUser.name,
+      email: newUser.email,
+      role: dto.role,
+    };
   }
 
   async resendInvitation(

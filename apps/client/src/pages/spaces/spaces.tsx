@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Container, Title, Text, Group, Box } from "@mantine/core";
+import { Container, Box } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import {
   SPACES_PAGE_SIZE,
@@ -45,19 +45,22 @@ export default function Spaces() {
     <>
       <DocumentTitle title={t("Spaces")} />
 
-      <Container size={"800"} pt="xl">
-        <Group justify="space-between" mb="xl">
-          <Title order={1} size="h3">{t("Spaces")}</Title>
+      <Container size={"820"} pt={40} pb={80}>
+        <div className="mb-8 flex items-end justify-between gap-4">
+          <div>
+            <h1 className="m-0 text-[24px] leading-8 font-semibold tracking-[-0.01em] text-foreground">
+              {t("Spaces")}
+            </h1>
+            <p className="mt-1 mb-0 text-[13px] text-faint">
+              {t("Teams, projects and topics — each with its own pages and members.")}
+            </p>
+          </div>
           {isAdmin && <CreateSpaceModal />}
-        </Group>
+        </div>
 
         <FavoriteSpacesGrid />
 
         <Box>
-          <Text size="sm" c="dimmed" mb="md">
-            {t("All spaces")}
-          </Text>
-
           <AllSpacesList
             spaces={data?.items || []}
             status={status}

@@ -29,7 +29,12 @@ function buildService() {
   const repoDeletingByUser = () => ({
     deleteByUserAndWorkspace: jest.fn(),
   });
-  const userSessionRepo = { revokeByUserId: jest.fn() };
+  const userSessionRepo = {
+    revokeByUserId: jest.fn(),
+    deleteByUserId: jest.fn(),
+  };
+  const wsService = { disconnectUser: jest.fn() };
+  const eventEmitter = { emitAsync: jest.fn() };
   const integrationConnectionRepo = { deleteUserConnections: jest.fn() };
 
   const service = new WorkspaceService(
@@ -53,9 +58,20 @@ function buildService() {
     { log: jest.fn() } as any,
     userSessionRepo as any,
     integrationConnectionRepo as any,
+    wsService as any,
+    { recheckAccess: jest.fn() } as any,
+    eventEmitter as any,
   );
 
-  return { service, trx, integrationConnectionRepo };
+  return {
+    service,
+    trx,
+    integrationConnectionRepo,
+    userRepo,
+    userSessionRepo,
+    wsService,
+    eventEmitter,
+  };
 }
 
 describe('WorkspaceService user offboarding', () => {
@@ -79,5 +95,73 @@ describe('WorkspaceService user offboarding', () => {
       userId,
       trx,
     );
+  });
+});
+
+describe('WorkspaceService.resetMemberPassword', () => {
+  const dto = { userId, newPassword: 'new-password-123' };
+
+  it('updates the password hash and logs the member out', async () => {
+    const { service, userRepo, userSessionRepo, wsService, eventEmitter } =
+      buildService();
+
+    await service.resetMemberPassword(authUser, dto, workspaceId);
+
+    const [update, updatedUserId, updatedWorkspaceId] =
+      userRepo.updateUser.mock.calls[0];
+    expect(updatedUserId).toBe(userId);
+    expect(updatedWorkspaceId).toBe(workspaceId);
+    expect(update.password).toBeDefined();
+    expect(update.password).not.toBe(dto.newPassword);
+    expect(update.hasGeneratedPassword).toBe(false);
+    expect(userSessionRepo.deleteByUserId).toHaveBeenCalledWith(
+      userId,
+      workspaceId,
+    );
+    expect(wsService.disconnectUser).toHaveBeenCalledWith(userId);
+    expect(eventEmitter.emitAsync).toHaveBeenCalled();
+  });
+
+  it('rejects resetting your own password', async () => {
+    const { service, userRepo } = buildService();
+
+    await expect(
+      service.resetMemberPassword(
+        authUser,
+        { ...dto, userId: authUser.id },
+        workspaceId,
+      ),
+    ).rejects.toThrow();
+    expect(userRepo.updateUser).not.toHaveBeenCalled();
+  });
+
+  it('rejects an admin resetting an owner', async () => {
+    const { service, userRepo } = buildService();
+    userRepo.findById.mockResolvedValueOnce({
+      id: userId,
+      role: UserRole.OWNER,
+      deactivatedAt: null,
+      deletedAt: null,
+    });
+
+    await expect(
+      service.resetMemberPassword(authUser, dto, workspaceId),
+    ).rejects.toThrow();
+    expect(userRepo.updateUser).not.toHaveBeenCalled();
+  });
+
+  it('rejects deactivated members', async () => {
+    const { service, userRepo } = buildService();
+    userRepo.findById.mockResolvedValueOnce({
+      id: userId,
+      role: UserRole.MEMBER,
+      deactivatedAt: new Date(),
+      deletedAt: null,
+    });
+
+    await expect(
+      service.resetMemberPassword(authUser, dto, workspaceId),
+    ).rejects.toThrow();
+    expect(userRepo.updateUser).not.toHaveBeenCalled();
   });
 });

@@ -48,6 +48,28 @@ export async function deactivateWorkspaceMember(data: {
   await api.post("/workspace/members/deactivate", data);
 }
 
+export interface ICreateMember {
+  name: string;
+  email: string;
+  password: string;
+  role: string;
+  groupIds?: string[];
+}
+
+export async function createMember(
+  data: ICreateMember,
+): Promise<{ id: string; name: string; email: string; role: string }> {
+  const req = await api.post("/workspace/members/create", data);
+  return req.data;
+}
+
+export async function resetMemberPassword(data: {
+  userId: string;
+  newPassword: string;
+}): Promise<void> {
+  await api.post("/workspace/members/reset-password", data);
+}
+
 export async function activateWorkspaceMember(data: {
   userId: string;
 }): Promise<void> {

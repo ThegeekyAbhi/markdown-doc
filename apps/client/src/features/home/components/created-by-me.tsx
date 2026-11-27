@@ -1,24 +1,18 @@
-import {
-  Text,
-  Group,
-  UnstyledButton,
-  Badge,
-  Table,
-  Button,
-} from "@mantine/core";
-import { Link } from "react-router-dom";
+import { Text } from "@mantine/core";
 import PageListSkeleton from "@/components/ui/page-list-skeleton";
 import { buildPageUrl, getPageTitle } from "@/features/page/page.utils";
-import { formattedDate } from "@/lib/time";
+import { formattedDate, timeAgo } from "@/lib/time";
+import {
+  PageList,
+  PageListLoadMore,
+  PageListRow,
+} from "@/components/common/page-list";
 import { useCreatedByQuery } from "@/features/page/queries/page-query";
 import { usePagePrefetch } from "@/features/page/hooks/use-page-prefetch";
 import { PageListIcon } from "@/components/common/page-list-icon";
 import { IconFiles } from "@tabler/icons-react";
 import { EmptyState } from "@/components/ui/empty-state";
-import { getSpaceUrl } from "@/lib/config";
 import { useTranslation } from "react-i18next";
-import { getInitialsColor } from "@/lib/get-initials-color";
-import rowClasses from "@/components/ui/clickable-table-row.module.css";
 
 type Props = {
   spaceId?: string;
@@ -49,70 +43,26 @@ export default function CreatedByMe({ spaceId }: Props) {
 
   return pages.length > 0 ? (
     <>
-      <Table.ScrollContainer minWidth={500}>
-        <Table highlightOnHover verticalSpacing="sm">
-          <Table.Tbody>
-            {pages.map((page) => (
-              <Table.Tr key={page.id} className={rowClasses.row}>
-                <Table.Td>
-                  <UnstyledButton
-                    className={rowClasses.link}
-                    component={Link}
-                    to={buildPageUrl(
-                      page?.space.slug,
-                      page.slugId,
-                      page.title,
-                    )}
-                    onMouseEnter={() => prefetchPage(page.id)}
-                    onMouseLeave={cancelPagePrefetch}
-                  >
-                    <Group wrap="nowrap">
-                      <PageListIcon icon={page.icon} isBase={page.isBase} />
-                      <Text fw={500} size="md" lineClamp={1}>
-                        {getPageTitle(page.title, page.isBase, t)}
-                      </Text>
-                    </Group>
-                  </UnstyledButton>
-                </Table.Td>
-                {!spaceId && (
-                  <Table.Td>
-                    <Badge
-                      color={getInitialsColor(page?.space.name)}
-                      variant="light"
-                      component={Link}
-                      to={getSpaceUrl(page?.space.slug)}
-                      style={{ cursor: "pointer" }}
-                    >
-                      {page?.space.name}
-                    </Badge>
-                  </Table.Td>
-                )}
-                <Table.Td>
-                  <Text
-                    c="dimmed"
-                    style={{ whiteSpace: "nowrap" }}
-                    size="xs"
-                    fw={500}
-                  >
-                    {formattedDate(page.createdAt)}
-                  </Text>
-                </Table.Td>
-              </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
-      </Table.ScrollContainer>
+      <PageList>
+        {pages.map((page) => (
+          <PageListRow
+            key={page.id}
+            to={buildPageUrl(page?.space.slug, page.slugId, page.title)}
+            onMouseEnter={() => prefetchPage(page.id)}
+            onMouseLeave={cancelPagePrefetch}
+            icon={<PageListIcon icon={page.icon} isBase={page.isBase} />}
+            title={getPageTitle(page.title, page.isBase, t)}
+            space={spaceId ? null : page.space}
+            metaTitle={formattedDate(page.createdAt)}
+            meta={timeAgo(page.createdAt)}
+          />
+        ))}
+      </PageList>
       {hasNextPage && (
-        <Button
-          variant="subtle"
-          fullWidth
-          mt="sm"
-          mb="xl"
+        <PageListLoadMore
           onClick={() => fetchNextPage()}
           loading={isFetchingNextPage}
-        >
-          {t("Load more")}
-        </Button>
+        />
       )}
     </>
   ) : (

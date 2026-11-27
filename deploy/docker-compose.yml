@@ -1,0 +1,65 @@
+# Docmost (custom build) — used both for local testing and on the VM.
+# Don't run this directly the first time: use ./docmost.sh (see README.md).
+name: docmost
+
+services:
+  docmost:
+    build:
+      context: ..
+    image: docmost-custom:latest
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    environment:
+      APP_URL: ${APP_URL:?set APP_URL in deploy/.env}
+      APP_SECRET: ${APP_SECRET:?set APP_SECRET in deploy/.env}
+      DATABASE_URL: postgresql://docmost:${DB_PASSWORD:?set DB_PASSWORD in deploy/.env}@db:5432/docmost
+      REDIS_URL: redis://redis:6379
+      STORAGE_DRIVER: local
+      FILE_UPLOAD_SIZE_LIMIT: ${FILE_UPLOAD_SIZE_LIMIT:-100mb}
+      DISABLE_TELEMETRY: 'true'
+    ports:
+      # Default: only reachable from this machine (Caddy below is the public entry point).
+      # BIND_ADDRESS=0.0.0.0 (set by `setup` for plain-http non-localhost URLs) exposes it directly.
+      - "${BIND_ADDRESS:-127.0.0.1}:3000:3000"
+    volumes:
+      - ${DATA_DIR:-./data}/storage:/app/data/storage
+    restart: unless-stopped
+
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: docmost
+      POSTGRES_USER: docmost
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ${DATA_DIR:-./data}/postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U docmost -d docmost"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:8
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - ${DATA_DIR:-./data}/redis:/data
+    restart: unless-stopped
+
+  # HTTPS reverse proxy. Only started when COMPOSE_PROFILES=https (set automatically
+  # by ./docmost.sh setup when APP_URL starts with https://).
+  caddy:
+    image: caddy:2
+    profiles: ["https"]
+    depends_on: [docmost]
+    command: caddy reverse-proxy --from ${DOMAIN:-localhost} --to docmost:3000
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ${DATA_DIR:-./data}/caddy:/data
+    restart: unless-stopped

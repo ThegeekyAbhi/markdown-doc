@@ -5,7 +5,6 @@ import { ActionIcon, rem } from "@mantine/core";
 import {
   IconChevronDown,
   IconPlus,
-  IconPointFilled,
 } from "@tabler/icons-react";
 
 import EmojiPicker from "@/components/ui/emoji-picker.tsx";
@@ -203,22 +202,19 @@ function PageArrow({ isOpen, hasChildren, onToggle }: PageArrowProps) {
         aria-hidden
         className={classes.actionIcon}
         style={{
-          width: 20,
-          height: 20,
+          width: 18,
+          height: 18,
           display: "inline-flex",
-          alignItems: "center",
-          justifyContent: "center",
           flexShrink: 0,
         }}
-      >
-        <IconPointFilled size={8} />
-      </span>
+      />
     );
   }
 
   return (
     <ActionIcon
-      size={20}
+      size={18}
+      radius="sm"
       variant="subtle"
       color="gray"
       className={classes.actionIcon}
@@ -231,7 +227,7 @@ function PageArrow({ isOpen, hasChildren, onToggle }: PageArrowProps) {
         onToggle();
       }}
     >
-      <IconChevronDown className={classes.chevron} stroke={2} size={18} />
+      <IconChevronDown className={classes.chevron} stroke={2} size={14} />
     </ActionIcon>
   );
 }
@@ -269,6 +265,8 @@ function CreateNode({
 
   return (
     <ActionIcon
+      size={22}
+      radius="sm"
       variant="subtle"
       color="gray"
       className={classes.actionIcon}
@@ -280,7 +278,7 @@ function CreateNode({
         handleClickCreate();
       }}
     >
-      <IconPlus style={{ width: rem(20), height: rem(20) }} stroke={2} />
+      <IconPlus style={{ width: rem(15), height: rem(15) }} stroke={2} />
     </ActionIcon>
   );
 }

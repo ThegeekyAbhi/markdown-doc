@@ -61,6 +61,10 @@ import {
 import { IntegrationConnectionRepo } from '../../integration/repos/integration-connection.repo';
 import { WsService } from '../../../ws/ws.service';
 import { CollabAccessService } from '../../../collaboration/services/collab-access.service';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { EventName } from '../../../common/events/event.contants';
+import { hashPassword, isUserDisabled } from '../../../common/helpers/utils';
+import { ResetMemberPasswordDto } from '../dto/reset-member-password.dto';
 
 @Injectable()
 export class WorkspaceService {
@@ -89,6 +93,7 @@ export class WorkspaceService {
     private integrationConnectionRepo: IntegrationConnectionRepo,
     private wsService: WsService,
     private readonly collabAccessService: CollabAccessService,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   async findById(workspaceId: string) {
@@ -1006,6 +1011,61 @@ export class WorkspaceService {
           role: user.role,
         },
       },
+    });
+  }
+
+  async resetMemberPassword(
+    authUser: User,
+    dto: ResetMemberPasswordDto,
+    workspaceId: string,
+  ): Promise<void> {
+    const { userId, newPassword } = dto;
+
+    if (authUser.id === userId) {
+      throw new BadRequestException(
+        'Use account settings to change your own password',
+      );
+    }
+
+    const user = await this.userRepo.findById(userId, workspaceId);
+    if (!user || isUserDisabled(user)) {
+      throw new BadRequestException('Workspace member not found');
+    }
+
+    if (isAdminActingOnOwner(authUser.role, user.role)) {
+      throw new BadRequestException(
+        'You cannot reset the password of a user with owner role',
+      );
+    }
+
+    const passwordHash = await hashPassword(newPassword);
+    await this.userRepo.updateUser(
+      { password: passwordHash, hasGeneratedPassword: false },
+      userId,
+      workspaceId,
+    );
+
+    // Log the member out everywhere so only the new password works.
+    await this.userSessionRepo.deleteByUserId(userId, workspaceId);
+    this.wsService.disconnectUser(userId);
+
+    try {
+      await this.eventEmitter.emitAsync(EventName.USER_PASSWORD_RESET, {
+        userId,
+        workspaceId,
+      });
+    } catch (err) {
+      this.logger.error(
+        `failed to revoke oauth grants for user ${userId} after admin password reset`,
+        err,
+      );
+    }
+
+    this.auditService.log({
+      event: AuditEvent.USER_PASSWORD_RESET,
+      resourceType: AuditResource.USER,
+      resourceId: user.id,
+      metadata: { resetByAdmin: true },
     });
   }
 

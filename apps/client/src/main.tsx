@@ -1,7 +1,11 @@
-import "@mantine/core/styles.css";
-import "@mantine/spotlight/styles.css";
-import "@mantine/notifications/styles.css";
-import '@mantine/dates/styles.css';
+import "@/styles/tailwind.css";
+import "@mantine/core/styles.layer.css";
+import "@mantine/spotlight/styles.layer.css";
+import "@mantine/notifications/styles.layer.css";
+import "@mantine/dates/styles.layer.css";
+import "@fontsource-variable/inter";
+import "@/styles/tokens.css";
+import "@/styles/mantine-overrides.css";
 import "@/styles/a11y-overrides.css";
 
 import ReactDOM from "react-dom/client";
@@ -25,6 +29,7 @@ import { installChunkLoadRecovery } from "@/lib/chunk-load-recovery.ts";
 import { AppErrorBoundary } from "@/components/ui/app-error-boundary.tsx";
 import posthog from "posthog-js";
 import { DatesLocaleProvider } from "@/components/dates-locale-provider";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -61,7 +66,9 @@ root.render(
             <HelmetProvider>
               <PostHogProvider client={posthog}>
                 <AppErrorBoundary>
-                  <App />
+                  <TooltipProvider delayDuration={400}>
+                    <App />
+                  </TooltipProvider>
                 </AppErrorBoundary>
               </PostHogProvider>
             </HelmetProvider>

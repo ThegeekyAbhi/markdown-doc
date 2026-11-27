@@ -1,35 +1,24 @@
 import React, { useState, useRef, useCallback, memo, useMemo } from "react";
 import { useParams } from "react-router-dom";
-import {
-  ActionIcon,
-  Center,
-  Divider,
-  Group,
-  Paper,
-  Stack,
-  Tabs,
-  Badge,
-  Text,
-  ScrollArea,
-} from "@mantine/core";
+import { ScrollArea } from "@mantine/core";
 import CommentListItem from "@/features/comment/components/comment-list-item";
 import {
   useCommentsQuery,
   useCreateCommentMutation,
 } from "@/features/comment/queries/comment-query";
 import CommentEditor from "@/features/comment/components/comment-editor";
-import CommentActions from "@/features/comment/components/comment-actions";
 import { useFocusWithin } from "@mantine/hooks";
 import { IComment } from "@/features/comment/types/comment.types.ts";
 import { usePageQuery } from "@/features/page/queries/page-query.ts";
 import { IPagination } from "@/lib/types.ts";
-import { extractPageSlugId } from "@/lib";
+import { extractPageSlugId, platformModifierLabel } from "@/lib";
 import { useTranslation } from "react-i18next";
 import { useGetSpaceBySlugQuery } from "@/features/space/queries/space-query.ts";
-import { IconArrowUp, IconMessageOff } from "@tabler/icons-react";
+import { ArrowUp, CircleCheck, Loader2, MessageCircle } from "lucide-react";
+import { PageListTabs } from "@/components/common/page-list";
 import { useAtom } from "jotai";
-import { currentUserAtom } from "@/features/user/atoms/current-user-atom";
 import { commentPanelTabAtom } from "@/features/comment/atoms/comment-atom";
+import { currentUserAtom } from "@/features/user/atoms/current-user-atom";
 import { CustomAvatar } from "@/components/ui/custom-avatar.tsx";
 
 function CommentListWithTabs() {
@@ -120,16 +109,13 @@ function CommentListWithTabs() {
 
   const renderComments = useCallback(
     (comment: IComment) => (
-      <Paper
-        shadow="sm"
-        radius="md"
-        p="sm"
-        mb="sm"
-        withBorder
+      <div
         key={comment.id}
         data-comment-id={comment.id}
+        className="group/thread mb-2.5 rounded-xl border border-subtle bg-canvas transition-colors hover:border-strong data-[resolved=true]:opacity-80"
+        data-resolved={comment.resolvedAt ? "true" : undefined}
       >
-        <div>
+        <div className="px-3 pt-3 pb-0">
           <CommentListItem
             comment={comment}
             pageId={page?.id}
@@ -146,16 +132,15 @@ function CommentListWithTabs() {
         </div>
 
         {!comment.resolvedAt && canComment && (
-          <>
-            <Divider my={4} />
+          <div className="border-t border-subtle px-3 py-2">
             <CommentEditorWithActions
               commentId={comment.id}
               onSave={handleAddReply}
               isLoading={isLoading}
             />
-          </>
+          </div>
         )}
-      </Paper>
+      </div>
     ),
     [comments, handleAddReply, isLoading, space?.membership?.role, canComment],
   );
@@ -168,8 +153,6 @@ function CommentListWithTabs() {
     return <div>{t("Error loading comments.")}</div>;
   }
 
-  const totalComments = activeComments.length + resolvedComments.length;
-
   const pageCommentInput = canComment ? (
     <PageCommentInput
       onSave={handleAddPageComment}
@@ -177,97 +160,67 @@ function CommentListWithTabs() {
     />
   ) : null;
 
+  const visible = activeTab === "resolved" ? resolvedComments : activeComments;
+
   return (
-    <div
-      style={{
-        flex: 1,
-        minHeight: 0,
-        display: "flex",
-        flexDirection: "column",
-      }}
-    >
-      <Tabs
-        value={activeTab}
-        onChange={(value) =>
-          setActiveTab(value === "resolved" ? "resolved" : "open")
-        }
-        variant="default"
-        style={{
-          flex: "1 1 auto",
-          display: "flex",
-          flexDirection: "column",
-          overflow: "hidden",
-        }}
-      >
-        <Tabs.List justify="center">
-          <Tabs.Tab
-            value="open"
-            leftSection={
-              <Badge size="sm" variant="light" color="blue">
-                {activeComments.length}
-              </Badge>
-            }
-          >
-            {t("Open")}
-          </Tabs.Tab>
-          <Tabs.Tab
-            value="resolved"
-            leftSection={
-              <Badge size="sm" variant="light" color="green">
-                {resolvedComments.length}
-              </Badge>
-            }
-          >
-            {t("Resolved")}
-          </Tabs.Tab>
-        </Tabs.List>
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="px-4 pb-3">
+        <PageListTabs
+          className="w-full [&>button]:flex-1 [&>button]:justify-center"
+          value={activeTab}
+          onChange={(value) =>
+            setActiveTab(value === "resolved" ? "resolved" : "open")
+          }
+          tabs={[
+            {
+              value: "open",
+              label: (
+                <>
+                  {t("Open")}
+                  <CountPill count={activeComments.length} />
+                </>
+              ),
+              icon: <MessageCircle />,
+            },
+            {
+              value: "resolved",
+              label: (
+                <>
+                  {t("Resolved")}
+                  <CountPill count={resolvedComments.length} />
+                </>
+              ),
+              icon: <CircleCheck />,
+            },
+          ]}
+        />
+      </div>
 
-        <ScrollArea
-          style={{ flex: "1 1 auto" }}
-          scrollbarSize={5}
-          type="scroll"
-        >
-          <div style={{ paddingBottom: "8px" }}>
-            <Tabs.Panel value="open" pt="xs">
-              {activeComments.length === 0 ? (
-                <Center py="xl">
-                  <Stack align="center" gap="xs">
-                    <IconMessageOff
-                      size={32}
-                      stroke={1.5}
-                      color="var(--mantine-color-dimmed)"
-                    />
-                    <Text size="sm" c="dimmed">
-                      {t("No open comments.")}
-                    </Text>
-                  </Stack>
-                </Center>
-              ) : (
-                activeComments.map(renderComments)
+      <ScrollArea style={{ flex: "1 1 auto" }} scrollbarSize={5} type="scroll">
+        <div className="px-4 pb-4" role="tabpanel">
+          {visible.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 px-6 py-14 text-center">
+              <div className="flex size-10 items-center justify-center rounded-full bg-hover text-faint">
+                <MessageCircle size={18} />
+              </div>
+              <p className="m-0 text-[13.5px] font-medium text-foreground">
+                {activeTab === "resolved"
+                  ? t("No resolved comments.")
+                  : t("No open comments.")}
+              </p>
+              {activeTab !== "resolved" && (
+                <p className="m-0 max-w-[220px] text-[12.5px] leading-5 text-faint">
+                  {t(
+                    "Select text in the page to comment on it, or leave a note for the whole page below.",
+                  )}
+                </p>
               )}
-            </Tabs.Panel>
-
-            <Tabs.Panel value="resolved" pt="xs">
-              {resolvedComments.length === 0 ? (
-                <Center py="xl">
-                  <Stack align="center" gap="xs">
-                    <IconMessageOff
-                      size={32}
-                      stroke={1.5}
-                      color="var(--mantine-color-dimmed)"
-                    />
-                    <Text size="sm" c="dimmed">
-                      {t("No resolved comments.")}
-                    </Text>
-                  </Stack>
-                </Center>
-              ) : (
-                resolvedComments.map(renderComments)
-              )}
-            </Tabs.Panel>
-          </div>
-        </ScrollArea>
-      </Tabs>
+            </div>
+          ) : (
+            visible.map(renderComments)
+          )}
+        </div>
+      </ScrollArea>
       {pageCommentInput}
     </div>
   );
@@ -320,92 +273,138 @@ const ChildComments = ({
 
 const MemoizedChildComments = memo(ChildComments);
 
+function CountPill({ count }: { count: number }) {
+  return (
+    <span className="ml-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-hover px-1.5 text-[11px] font-semibold text-muted-foreground tabular-nums">
+      {count}
+    </span>
+  );
+}
+
+function SendButton({
+  onClick,
+  isLoading,
+  disabled,
+  size = "md",
+}: {
+  onClick: () => void;
+  isLoading?: boolean;
+  disabled?: boolean;
+  size?: "sm" | "md";
+}) {
+  const { t } = useTranslation();
+  return (
+    <button
+      type="button"
+      aria-label={t("Send comment")}
+      onClick={onClick}
+      onMouseDown={(e) => e.preventDefault()}
+      disabled={disabled || isLoading}
+      className={`inline-flex ${size === "sm" ? "size-6" : "size-7"} shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-primary text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-default disabled:opacity-25`}
+    >
+      {isLoading ? (
+        <Loader2 size={14} className="animate-spin" />
+      ) : (
+        <ArrowUp size={size === "sm" ? 13 : 15} strokeWidth={2.25} />
+      )}
+    </button>
+  );
+}
+
+function isEmptyContent(content: any) {
+  if (!content) return true;
+  if (typeof content === "string") return content.trim() === "";
+  const blocks = content?.content ?? [];
+  return !blocks.some(
+    (node: any) => (node.content && node.content.length > 0) || node.type === "image",
+  );
+}
+
 const CommentEditorWithActions = ({
   commentId,
   onSave,
   isLoading,
   placeholder = undefined,
 }) => {
-  const [content, setContent] = useState("");
+  const [content, setContent] = useState<any>("");
   const { ref, focused } = useFocusWithin();
   const commentEditorRef = useRef(null);
+  const [currentUser] = useAtom(currentUserAtom);
+  const empty = isEmptyContent(content);
 
   const handleSave = useCallback(() => {
+    if (isEmptyContent(content)) return;
     onSave(commentId, content);
     setContent("");
     commentEditorRef.current?.clearContent();
   }, [commentId, content, onSave]);
 
   return (
-    <div ref={ref}>
-      <CommentEditor
-        ref={commentEditorRef}
-        onUpdate={setContent}
-        onSave={handleSave}
-        editable={true}
-        placeholder={placeholder}
+    <div ref={ref} className="flex items-start gap-2">
+      <CustomAvatar
+        size={22}
+        avatarUrl={currentUser?.user?.avatarUrl}
+        name={currentUser?.user?.name}
+        style={{ flexShrink: 0, marginTop: 1 }}
       />
-      {focused && <CommentActions onSave={handleSave} isLoading={isLoading} />}
+      <div className="min-w-0 flex-1">
+        <CommentEditor
+          ref={commentEditorRef}
+          onUpdate={setContent}
+          onSave={handleSave}
+          editable={true}
+          placeholder={placeholder}
+          surface="inline"
+        />
+      </div>
+      {(focused || !empty) && (
+        <SendButton
+          size="sm"
+          onClick={handleSave}
+          isLoading={isLoading}
+          disabled={empty}
+        />
+      )}
     </div>
   );
 };
 
 const PageCommentInput = ({ onSave, isLoading }) => {
   const { t } = useTranslation();
-  const [content, setContent] = useState("");
+  const [content, setContent] = useState<any>("");
   const { ref, focused } = useFocusWithin();
   const commentEditorRef = useRef(null);
-  const [currentUser] = useAtom(currentUserAtom);
+  const empty = isEmptyContent(content);
 
   const handleSave = useCallback(() => {
+    if (isEmptyContent(content)) return;
     onSave(null, content);
     setContent("");
     commentEditorRef.current?.clearContent();
   }, [content, onSave]);
 
   return (
-    <div
-      ref={ref}
-      style={{
-        flex: "0 0 auto",
-        borderTop: "1px solid var(--mantine-color-default-border)",
-        paddingTop: "var(--mantine-spacing-sm)",
-        paddingBottom: 25,
-        position: "relative",
-      }}
-    >
-      <Group wrap="nowrap" align="flex-start" gap="xs">
-        <CustomAvatar
-          size="sm"
-          avatarUrl={currentUser?.user?.avatarUrl}
-          name={currentUser?.user?.name}
-          style={{ flexShrink: 0, marginTop: 10 }}
+    <div className="shrink-0 px-4 pt-2 pb-4">
+      <div
+        ref={ref}
+        data-focused={focused || undefined}
+        className="rounded-xl border border-subtle bg-canvas px-3 pt-1.5 pb-2 shadow-sm transition-[border-color,box-shadow] data-[focused]:border-strong data-[focused]:shadow-md"
+      >
+        <CommentEditor
+          ref={commentEditorRef}
+          onUpdate={setContent}
+          onSave={handleSave}
+          editable={true}
+          placeholder={t("Comment on this page…")}
+          surface="inline"
         />
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <CommentEditor
-            ref={commentEditorRef}
-            onUpdate={setContent}
-            onSave={handleSave}
-            editable={true}
-            placeholder={t("Add a comment...")}
-            surface="muted"
-          />
+        <div className="mt-1.5 flex items-center justify-between gap-2">
+          <span className="text-[11.5px] text-faint">
+            {focused ? t("{{key}}+Enter to send", { key: platformModifierLabel }) : ""}
+          </span>
+          <SendButton onClick={handleSave} isLoading={isLoading} disabled={empty} />
         </div>
-      </Group>
-      {focused && (
-        <ActionIcon
-          variant="filled"
-          radius="xl"
-          size="sm"
-          aria-label={t("Send comment")}
-          onClick={handleSave}
-          onMouseDown={(e) => e.preventDefault()}
-          loading={isLoading}
-          style={{ position: "absolute", right: 8, bottom: 30 }}
-        >
-          <IconArrowUp size={16} />
-        </ActionIcon>
-      )}
+      </div>
     </div>
   );
 };

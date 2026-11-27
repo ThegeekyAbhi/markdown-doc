@@ -1,7 +1,8 @@
-import { WorkspaceInviteForm } from "@/features/workspace/components/members/components/workspace-invite-form.tsx";
-import { Button, Divider, Modal, ScrollArea } from "@mantine/core";
+import { Button } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { useTranslation } from "react-i18next";
+import { UserPlus } from "lucide-react";
+import { AddMembersModal } from "./add-members-modal";
 
 export default function WorkspaceInviteModal() {
   const { t } = useTranslation();
@@ -9,21 +10,10 @@ export default function WorkspaceInviteModal() {
 
   return (
     <>
-      <Button onClick={open}>{t("Invite members")}</Button>
-
-      <Modal
-        size="550"
-        opened={opened}
-        onClose={close}
-        title={t("Invite new members")}
-        centered
-      >
-        <Divider size="xs" mb="xs" />
-
-        <ScrollArea h="80%">
-          <WorkspaceInviteForm onClose={close} />
-        </ScrollArea>
-      </Modal>
+      <Button onClick={open} leftSection={<UserPlus size={15} />}>
+        {t("Add members")}
+      </Button>
+      <AddMembersModal opened={opened} onClose={close} />
     </>
   );
 }

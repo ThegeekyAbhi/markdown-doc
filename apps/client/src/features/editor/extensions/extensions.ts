@@ -87,8 +87,9 @@ import {
   TabPanel,
 } from "@docmost/editor-ext";
 import {
-  randomElement,
-  userColors,
+  colorForUser,
+  renderCollabCaret,
+  renderCollabSelection,
 } from "@/features/editor/extensions/utils.ts";
 import { IUser } from "@/features/user/types/user.types.ts";
 import {
@@ -557,7 +558,9 @@ export const collabExtensions: CollabExtensions = (provider, user) => [
       id: user.id,
       name: user.name,
       avatarUrl: user.avatarUrl,
-      color: randomElement(userColors),
+      color: colorForUser(user.id),
     },
+    render: renderCollabCaret,
+    selectionRender: renderCollabSelection,
   }),
 ];

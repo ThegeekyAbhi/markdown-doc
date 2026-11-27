@@ -1,0 +1,106 @@
+/*
+ * Make the Mantine components we don't rebuild (menus, popovers, comboboxes,
+ * tooltips, modals) match the workspace look: overlay surface, hairline border,
+ * soft shadow, compact rows.
+ */
+
+.mantine-Menu-dropdown,
+.mantine-Popover-dropdown,
+.mantine-Combobox-dropdown,
+.mantine-HoverCard-dropdown,
+.mantine-Spotlight-content {
+  background: var(--overlay);
+  border: 1px solid var(--border);
+  border-radius: var(--rad-lg);
+  box-shadow: var(--elev-lg);
+}
+
+.mantine-Menu-dropdown {
+  padding: 4px;
+}
+
+.mantine-Menu-item {
+  font-size: 13px;
+  min-height: 30px;
+  padding: 5px 8px;
+  border-radius: var(--rad-md);
+  color: var(--foreground);
+}
+
+.mantine-Menu-item[data-hovered] {
+  background: var(--hover);
+}
+
+.mantine-Menu-itemSection {
+  color: var(--muted);
+}
+
+.mantine-Menu-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--faint);
+  padding: 6px 8px 2px;
+}
+
+.mantine-Menu-divider {
+  border-color: var(--border);
+  margin: 4px 0;
+}
+
+.mantine-Combobox-option {
+  font-size: 13px;
+  border-radius: var(--rad-md);
+}
+
+.mantine-Combobox-option[data-combobox-selected],
+.mantine-Combobox-option:hover {
+  background: var(--hover);
+}
+
+.mantine-Tooltip-tooltip {
+  font-size: 12px;
+  padding: 4px 8px;
+  border-radius: var(--rad-md);
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.mantine-Modal-content {
+  background: var(--overlay);
+  border: 1px solid var(--border);
+  border-radius: var(--rad-xl);
+  box-shadow: var(--elev-lg);
+}
+
+.mantine-Modal-header {
+  background: var(--overlay);
+}
+
+.mantine-Modal-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.mantine-Spotlight-search {
+  font-size: 15px;
+}
+
+.mantine-Spotlight-action[data-selected] {
+  background: var(--hover);
+}
+
+.mantine-Divider-root {
+  --divider-color: var(--border);
+}
+
+.mantine-Paper-root[data-with-border] {
+  border-color: var(--border);
+}
+
+.mantine-Kbd-root {
+  font-size: 11px;
+  border-bottom-width: 1px;
+  background: var(--raised);
+  border-color: var(--border);
+  color: var(--muted);
+}

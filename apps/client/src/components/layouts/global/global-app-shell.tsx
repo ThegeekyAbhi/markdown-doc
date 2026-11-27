@@ -1,4 +1,4 @@
-import { AppShell, Box, Container, rem } from "@mantine/core";
+import { AppShell, Box, Container } from "@mantine/core";
 import React, { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -16,7 +16,18 @@ import { lazyWithPrefetch } from "@/lib/lazy-prefetch.ts";
 const AiChatSidebar = lazyWithPrefetch(
   () => import("@/ee/ai-chat/components/ai-chat-sidebar.tsx"),
 );
-import { AppHeader } from "@/components/layouts/global/app-header.tsx";
+import {
+  SidebarFooter,
+  SidebarHeader,
+  SidebarOpenButton,
+  SidebarTop,
+  useSidebarToggle,
+} from "@/components/layouts/global/sidebar/sidebar-chrome.tsx";
+import { useDisclosure } from "@mantine/hooks";
+import { AddMembersModal } from "@/features/workspace/components/members/components/add-members-modal.tsx";
+import AppHeader, {
+  APP_HEADER_HEIGHT,
+} from "@/components/layouts/global/app-header.tsx";
 import Aside from "@/components/layouts/global/aside.tsx";
 import classes from "./app-shell.module.css";
 import { useTrialEndAction } from "@/ee/hooks/use-trial-end-action.tsx";
@@ -43,6 +54,8 @@ export default function GlobalAppShell({
   const [isResizing, setIsResizing] = useState(false);
   const [announcementsHeight, setAnnouncementsHeight] = useState(0);
   const sidebarRef = useRef(null);
+  const { opened: sidebarOpened } = useSidebarToggle();
+  const [addOpened, { open: openAdd, close: closeAdd }] = useDisclosure(false);
 
   const startResizing = React.useCallback((mouseDownEvent) => {
     mouseDownEvent.preventDefault();
@@ -93,9 +106,21 @@ export default function GlobalAppShell({
   return (
     <>
       <SkipToMain />
+      {!sessionPending && isPageRoute && <SidebarOpenButton />}
+      <AddMembersModal opened={addOpened} onClose={closeAdd} />
       <AppShell
-      // Mantine reads numeric sizes as rem; the measured banner height is in px
-      header={{ height: `calc(${rem(45)} + ${announcementsHeight}px)` }}
+      // Sidebar runs full height; the top bar sits beside it. Pages have their
+      // own header bar, so the app top bar is skipped there.
+      layout="alt"
+      // Mantine reads numeric sizes as rem; heights here are px
+      header={{
+        height: `${(isPageRoute ? 0 : APP_HEADER_HEIGHT) + announcementsHeight}px`,
+      }}
+      style={
+        {
+          "--sidebar-toggle-space": sidebarOpened ? "0px" : "36px",
+        } as React.CSSProperties
+      }
       navbar={{
         width: isSpaceRoute ? sidebarWidth : 300,
         breakpoint: "sm",
@@ -113,15 +138,11 @@ export default function GlobalAppShell({
       }
       padding="md"
     >
-      <AppShell.Header className={classes.header}>
+      <AppShell.Header className={classes.header} withBorder={false}>
         {!sessionPending && (
-          <>
-            <AnnouncementBanners surface="app" onHeightChange={setAnnouncementsHeight} />
-            <Box px="md" h={45}>
-              <AppHeader />
-            </Box>
-          </>
+          <AnnouncementBanners surface="app" onHeightChange={setAnnouncementsHeight} />
         )}
+        {!sessionPending && !isPageRoute && <AppHeader />}
       </AppShell.Header>
       <AppShell.Navbar
         className={classes.navbar}
@@ -140,18 +161,21 @@ export default function GlobalAppShell({
         {!sessionPending && (
           <>
             {isSpaceRoute && (
-              <>
-                <div className={classes.resizeHandle} onMouseDown={startResizing} />
-                <SpaceSidebar />
-              </>
+              <div className={classes.resizeHandle} onMouseDown={startResizing} />
             )}
-            {isSettingsRoute && <SettingsSidebar />}
-            {isAiRoute && (
-              <React.Suspense fallback={null}>
-                <AiChatSidebar />
-              </React.Suspense>
-            )}
-            {showGlobalSidebar && <GlobalSidebar />}
+            <SidebarHeader onAddMembers={openAdd} />
+            {!isSettingsRoute && <SidebarTop />}
+            <div className="flex min-h-0 flex-1 flex-col">
+              {isSpaceRoute && <SpaceSidebar />}
+              {isSettingsRoute && <SettingsSidebar />}
+              {isAiRoute && (
+                <React.Suspense fallback={null}>
+                  <AiChatSidebar />
+                </React.Suspense>
+              )}
+              {showGlobalSidebar && <GlobalSidebar />}
+            </div>
+            {!isSettingsRoute && <SidebarFooter onAddMembers={openAdd} />}
           </>
         )}
       </AppShell.Navbar>
@@ -180,7 +204,7 @@ export default function GlobalAppShell({
           id={ASIDE_PANEL_ID}
           tabIndex={-1}
           className={classes.aside}
-          p="md"
+          p={0}
           withBorder={false}
           aria-label={
             asideTab === "comments"

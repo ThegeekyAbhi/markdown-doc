@@ -182,7 +182,7 @@ export function WorkspaceInviteForm({ onClose }: Props) {
             onClick={handleSubmit}
             loading={createInvitationMutation.isPending}
           >
-            {t("Send invitation")}
+            {t("Create invite")}
           </Button>
         </Group>
       </Box>

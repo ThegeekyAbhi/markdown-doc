@@ -1,6 +1,16 @@
 import { Menu, ActionIcon } from "@mantine/core";
 import React from "react";
-import { IconDots, IconTrash, IconUserOff, IconUserCheck } from "@tabler/icons-react";
+import {
+  IconDots,
+  IconKey,
+  IconTrash,
+  IconUserOff,
+  IconUserCheck,
+} from "@tabler/icons-react";
+import { useDisclosure } from "@mantine/hooks";
+import { useAtomValue } from "jotai";
+import { currentUserAtom } from "@/features/user/atoms/current-user-atom.ts";
+import ResetMemberPasswordModal from "@/features/workspace/components/members/components/reset-member-password-modal.tsx";
 import { useTranslation } from "react-i18next";
 import useUserRole from "@/hooks/use-user-role.tsx";
 import { useMemberActions } from "@/features/workspace/hooks/use-member-actions.tsx";
@@ -19,6 +29,10 @@ export default function MemberActionMenu({
   const { isAdmin } = useUserRole();
 
   const isDeactivated = !!deactivatedAt;
+  const currentUser = useAtomValue(currentUserAtom);
+  const isSelf = currentUser?.user?.id === userId;
+  const [resetOpened, { open: openReset, close: closeReset }] =
+    useDisclosure(false);
 
   const { openDeactivateModal, openDeleteModal } = useMemberActions({
     userId,
@@ -46,6 +60,16 @@ export default function MemberActionMenu({
         </Menu.Target>
 
         <Menu.Dropdown>
+          {!isDeactivated && !isSelf && (
+            <Menu.Item
+              onClick={openReset}
+              leftSection={<IconKey size={16} />}
+              disabled={!isAdmin}
+            >
+              {t("Reset password")}
+            </Menu.Item>
+          )}
+
           <Menu.Item
             onClick={openDeactivateModal}
             leftSection={
@@ -72,6 +96,13 @@ export default function MemberActionMenu({
           </Menu.Item>
         </Menu.Dropdown>
       </Menu>
+
+      <ResetMemberPasswordModal
+        opened={resetOpened}
+        onClose={closeReset}
+        userId={userId}
+        name={name}
+      />
     </>
   );
 }

@@ -1,5 +1,10 @@
 import {
+  ActionIcon,
   Badge,
+  Button,
+  Checkbox,
+  Chip,
+  Radio,
   createTheme,
   CSSVariablesResolver,
   MantineColorsTuple,
@@ -42,12 +47,96 @@ const red: MantineColorsTuple = [
   "#93151b",
 ];
 
+// Neutral "ink" scale used as the primary color: near-black in light mode,
+// near-white in dark mode (see primaryShade). Matches --accent in tokens.css.
+const ink: MantineColorsTuple = [
+  "#f7f7f7",
+  "#ededed",
+  "#dedede",
+  "#c4c4c4",
+  "#a3a3a3",
+  "#7a7a7a",
+  "#5c5c5c",
+  "#3d3d3d",
+  "#222222",
+  "#111111",
+];
+
+// Warm-neutral grays (light UI chrome, borders, hovers).
+const gray: MantineColorsTuple = [
+  "#f7f7f5",
+  "#f1f1ef",
+  "#e9e9e7",
+  "#dcdcd9",
+  "#c8c8c5",
+  "#a3a3a0",
+  "#7a7a77",
+  "#5f5f5c",
+  "#3d3d3b",
+  "#222221",
+];
+
+// Dark scale aligned with the dark tokens: dark-7 = canvas, dark-8 = chrome.
+const dark: MantineColorsTuple = [
+  "#f0f0f0",
+  "#c9c9c9",
+  "#a6a6a6",
+  "#8a8a8a",
+  "#3a3a3a",
+  "#2c2c2c",
+  "#212121",
+  "#181818",
+  "#141414",
+  "#0f0f0f",
+];
+
+// Mantine hard-codes white text on filled primary surfaces. Our primary is
+// near-white in dark mode, so primary-filled elements use the accent text token.
+const ACCENT_TEXT = "var(--accent-text)";
+const isPrimary = (color?: string) => !color || color === "ink";
+const isFilled = (variant?: string, fallback = "filled") =>
+  (variant ?? fallback) === "filled";
+
 export const theme = createTheme({
   colors: {
     blue,
     red,
+    ink,
+    gray,
+    dark,
   },
-  defaultRadius: 'sm',
+  primaryColor: "ink",
+  primaryShade: { light: 8, dark: 1 },
+  autoContrast: true,
+  fontFamily: "var(--font-ui)",
+  fontFamilyMonospace: "var(--font-code)",
+  headings: {
+    fontFamily: "var(--font-ui)",
+    fontWeight: "600",
+  },
+  fontSizes: {
+    xs: "12px",
+    sm: "13px",
+    md: "14px",
+    lg: "16px",
+    xl: "18px",
+  },
+  radius: {
+    xs: "4px",
+    sm: "6px",
+    md: "8px",
+    lg: "10px",
+    xl: "14px",
+  },
+  defaultRadius: "sm",
+  shadows: {
+    xs: "var(--elev-sm)",
+    sm: "var(--elev-sm)",
+    md: "var(--elev-md)",
+    lg: "var(--elev-lg)",
+    xl: "var(--elev-lg)",
+  },
+  cursorType: "pointer",
   components: {
     Portal: Portal.extend({
       defaultProps: { target: sharedPortalNode },
@@ -57,8 +146,48 @@ export const theme = createTheme({
         events: { hover: true, focus: true, touch: false },
       },
     }),
+    Button: Button.extend({
+      vars: (_theme, props) => ({
+        root:
+          isPrimary(props.color) && isFilled(props.variant)
+            ? { "--button-color": ACCENT_TEXT }
+            : {},
+      }),
+    }),
+    ActionIcon: ActionIcon.extend({
+      vars: (_theme, props) => ({
+        root:
+          isPrimary(props.color) && isFilled(props.variant)
+            ? { "--ai-color": ACCENT_TEXT }
+            : {},
+      }),
+    }),
+    Checkbox: Checkbox.extend({
+      vars: (_theme, props) => ({
+        root: isPrimary(props.color) ? { "--checkbox-icon-color": ACCENT_TEXT } : {},
+      }),
+    }),
+    Radio: Radio.extend({
+      vars: (_theme, props) => ({
+        root: isPrimary(props.color) ? { "--radio-icon-color": ACCENT_TEXT } : {},
+      }),
+    }),
+    Chip: Chip.extend({
+      vars: (_theme, props) => ({
+        root:
+          isPrimary(props.color) && isFilled(props.variant)
+            ? { "--chip-color": ACCENT_TEXT }
+            : {},
+      }),
+    }),
     // Size badges to their content; fit-content collapses inside table cells.
     Badge: Badge.extend({
+      vars: (_theme, props) => ({
+        root:
+          isPrimary(props.color) && isFilled(props.variant)
+            ? { "--badge-color": ACCENT_TEXT }
+            : {},
+      }),
       styles: (_theme, props) => ({
         root:
           props.fullWidth || props.circle
@@ -95,6 +224,18 @@ export const theme = createTheme({
   ***/
 });
 
+// Mantine semantic colors -> shared tokens (tokens.css), for both schemes.
+const tokenBridge = {
+  "--mantine-primary-color-contrast": "var(--accent-text)",
+  "--mantine-color-body": "var(--canvas)",
+  "--mantine-color-text": "var(--foreground)",
+  "--mantine-color-dimmed": "var(--muted)",
+  "--mantine-color-default": "var(--canvas)",
+  "--mantine-color-default-hover": "var(--hover)",
+  "--mantine-color-default-color": "var(--foreground)",
+  "--mantine-color-default-border": "var(--border-strong)",
+};
+
 export const mantineCssResolver: CSSVariablesResolver = (theme) => ({
   variables: {
     ...v8CssVariablesResolver(theme).variables,
@@ -102,7 +243,8 @@ export const mantineCssResolver: CSSVariablesResolver = (theme) => ({
   },
   light: {
     ...v8CssVariablesResolver(theme).light,
-    "--mantine-color-dimmed": "#4b5563",
+    ...tokenBridge,
+    "--mantine-color-dimmed": "var(--muted)",
     "--mantine-color-dark-light-color": "#4e5359",
     "--mantine-color-dark-light-hover": "var(--mantine-color-gray-light-hover)",
     // Override the semantic error color so input error text / borders /
@@ -138,6 +280,7 @@ export const mantineCssResolver: CSSVariablesResolver = (theme) => ({
   },
   dark: {
     ...v8CssVariablesResolver(theme).dark,
+    ...tokenBridge,
     "--mantine-color-dark-light-color": "var(--mantine-color-gray-4)",
     "--mantine-color-dark-light-hover": "var(--mantine-color-default-hover)",
   },

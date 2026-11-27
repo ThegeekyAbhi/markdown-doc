@@ -5,6 +5,7 @@ import PageHeaderMenu from "@/features/page/components/header/page-header-menu.t
 import { Badge, Group, Tooltip } from "@mantine/core";
 import { IconExternalLink, IconHome, IconWorld } from "@tabler/icons-react";
 import Breadcrumb from "@/features/page/components/breadcrumbs/breadcrumb.tsx";
+import { CurrentSpaceSwitcher } from "@/features/space/components/sidebar/switch-space.tsx";
 import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useGetSpaceBySlugQuery } from "@/features/space/queries/space-query.ts";
@@ -38,6 +39,8 @@ export default function PageHeader({ readOnly }: Props) {
     <div className={classes.header} data-page-header="true">
       <Group justify="space-between" h="100%" px="md" wrap="nowrap" className={clsx(classes.group, editorClasses.documentReveal)}>
         <Group gap="xs" wrap="nowrap" style={{ minWidth: 0 }}>
+          <CurrentSpaceSwitcher />
+          <span className="shrink-0 text-faint select-none">/</span>
           <Breadcrumb />
 
           {isSpaceHome && (

@@ -1,5 +1,5 @@
-import { Text, Tabs, Space } from "@mantine/core";
-import { IconClockHour3, IconStar, IconUser } from "@tabler/icons-react";
+import { Clock, Star, UserRound } from "lucide-react";
+import { PageListTabs } from "@/components/common/page-list";
 import RecentChanges from "@/components/common/recent-changes";
 import FavoritesPages from "./favorites-pages";
 import CreatedByMe from "./created-by-me";
@@ -17,54 +17,40 @@ export default function HomeTabs() {
   const [activeTab, setActiveTab] = useAtom(homeTabAtom);
 
   return (
-    <Tabs
-      color="dark"
-      value={activeTab}
-      onChange={(value) => {
-        if (value) setActiveTab(value);
-      }}
-    >
-      <Tabs.List style={{ flexWrap: "nowrap", overflowX: "auto" }}>
-        <Tabs.Tab
-          value="recent"
-          leftSection={<IconClockHour3 size={18} />}
-          onMouseEnter={() => prefetchRecentChanges()}
-        >
-          <Text size="sm" fw={500}>
-            {t("Recently updated")}
-          </Text>
-        </Tabs.Tab>
-        <Tabs.Tab
-          value="favorites"
-          leftSection={<IconStar size={18} />}
-          onMouseEnter={() => prefetchFavorites("page")}
-        >
-          <Text size="sm" fw={500}>
-            {t("Favorites")}
-          </Text>
-        </Tabs.Tab>
-        <Tabs.Tab
-          value="created"
-          leftSection={<IconUser size={18} />}
-          onMouseEnter={() => prefetchCreatedBy()}
-        >
-          <Text size="sm" fw={500}>
-            {t("Created by me")}
-          </Text>
-        </Tabs.Tab>
-      </Tabs.List>
-
-      <Space my="md" />
-
-      <Tabs.Panel value="recent">
-        <RecentChanges />
-      </Tabs.Panel>
-      <Tabs.Panel value="favorites">
-        <FavoritesPages />
-      </Tabs.Panel>
-      <Tabs.Panel value="created">
-        <CreatedByMe />
-      </Tabs.Panel>
-    </Tabs>
+    <div className="flex flex-col gap-4">
+      <PageListTabs
+        value={activeTab}
+        onChange={setActiveTab}
+        tabs={[
+          {
+            value: "recent",
+            label: t("Recently updated"),
+            icon: <Clock />,
+            onMouseEnter: () => prefetchRecentChanges(),
+          },
+          {
+            value: "favorites",
+            label: t("Favorites"),
+            icon: <Star />,
+            onMouseEnter: () => prefetchFavorites("page"),
+          },
+          {
+            value: "created",
+            label: t("Created by me"),
+            icon: <UserRound />,
+            onMouseEnter: () => prefetchCreatedBy(),
+          },
+        ]}
+      />
+      <div role="tabpanel">
+        {activeTab === "favorites" ? (
+          <FavoritesPages />
+        ) : activeTab === "created" ? (
+          <CreatedByMe />
+        ) : (
+          <RecentChanges />
+        )}
+      </div>
+    </div>
   );
 }

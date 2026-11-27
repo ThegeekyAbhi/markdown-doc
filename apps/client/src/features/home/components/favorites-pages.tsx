@@ -1,24 +1,18 @@
-import {
-  Text,
-  Group,
-  UnstyledButton,
-  Badge,
-  Table,
-  Button,
-} from "@mantine/core";
-import { Link } from "react-router-dom";
+import { Text } from "@mantine/core";
 import PageListSkeleton from "@/components/ui/page-list-skeleton";
 import { buildPageUrl, getPageTitle } from "@/features/page/page.utils";
-import { formattedDate } from "@/lib/time";
+import { formattedDate, timeAgo } from "@/lib/time";
+import {
+  PageList,
+  PageListLoadMore,
+  PageListRow,
+} from "@/components/common/page-list";
 import { useFavoritesQuery } from "@/features/favorite/queries/favorite-query";
 import { usePagePrefetch } from "@/features/page/hooks/use-page-prefetch";
 import { PageListIcon } from "@/components/common/page-list-icon";
 import { IconStar } from "@tabler/icons-react";
 import { EmptyState } from "@/components/ui/empty-state";
-import { getSpaceUrl } from "@/lib/config";
 import { useTranslation } from "react-i18next";
-import { getInitialsColor } from "@/lib/get-initials-color";
-import rowClasses from "@/components/ui/clickable-table-row.module.css";
 
 interface Props {
   spaceId?: string;
@@ -49,84 +43,28 @@ export default function FavoritesPages({ spaceId }: Props) {
 
   return favorites.length > 0 ? (
     <>
-      <Table.ScrollContainer minWidth={500}>
-        <Table highlightOnHover verticalSpacing="sm">
-          <Table.Tbody>
-            {favorites.map((fav) =>
-              fav.page ? (
-                <Table.Tr key={fav.id} className={rowClasses.row}>
-                  <Table.Td>
-                    <UnstyledButton
-                      className={rowClasses.link}
-                      component={Link}
-                      to={buildPageUrl(
-                        fav.space?.slug,
-                        fav.page.slugId,
-                        fav.page.title,
-                      )}
-                      onMouseEnter={() => prefetchPage(fav.page.id)}
-                      onMouseLeave={cancelPagePrefetch}
-                    >
-                      <Group wrap="nowrap">
-                        <PageListIcon
-                          icon={fav.page.icon}
-                          isBase={fav.page.isBase}
-                        />
-                        <Text fw={500} size="md" lineClamp={1}>
-                          {getPageTitle(fav.page.title, fav.page.isBase, t)}
-                        </Text>
-                      </Group>
-                    </UnstyledButton>
-                  </Table.Td>
-                  {!spaceId && (
-                    <Table.Td>
-                      {fav.space && (
-                        <Group gap="xs" wrap="nowrap">
-                          <Badge
-                            color={getInitialsColor(fav.space.name)}
-                            variant="light"
-                            component={Link}
-                            to={getSpaceUrl(fav.space.slug)}
-                            style={{ cursor: "pointer" }}
-                          >
-                            {fav.space.name}
-                          </Badge>
-                          {fav.space.archivedAt && (
-                            <Badge size="xs" variant="light" color="gray">
-                              {t("Archived")}
-                            </Badge>
-                          )}
-                        </Group>
-                      )}
-                    </Table.Td>
-                  )}
-                  <Table.Td>
-                    <Text
-                      c="dimmed"
-                      style={{ whiteSpace: "nowrap" }}
-                      size="xs"
-                      fw={500}
-                    >
-                      {formattedDate(new Date(fav.createdAt))}
-                    </Text>
-                  </Table.Td>
-                </Table.Tr>
-              ) : null,
-            )}
-          </Table.Tbody>
-        </Table>
-      </Table.ScrollContainer>
+      <PageList>
+        {favorites.map((fav) =>
+          fav.page ? (
+            <PageListRow
+              key={fav.id}
+              to={buildPageUrl(fav.space?.slug, fav.page.slugId, fav.page.title)}
+              onMouseEnter={() => prefetchPage(fav.page.id)}
+              onMouseLeave={cancelPagePrefetch}
+              icon={<PageListIcon icon={fav.page.icon} isBase={fav.page.isBase} />}
+              title={getPageTitle(fav.page.title, fav.page.isBase, t)}
+              space={spaceId ? null : fav.space}
+              metaTitle={formattedDate(new Date(fav.createdAt))}
+              meta={timeAgo(new Date(fav.createdAt))}
+            />
+          ) : null,
+        )}
+      </PageList>
       {hasNextPage && (
-        <Button
-          variant="subtle"
-          fullWidth
-          mt="sm"
-          mb="xl"
+        <PageListLoadMore
           onClick={() => fetchNextPage()}
           loading={isFetchingNextPage}
-        >
-          {t("Load more")}
-        </Button>
+        />
       )}
     </>
   ) : (

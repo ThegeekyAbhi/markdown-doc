@@ -1,5 +1,6 @@
-import { ActionIcon, Box, Group, ScrollArea, Title, Tooltip } from "@mantine/core";
-import { IconX } from "@tabler/icons-react";
+import { ScrollArea } from "@mantine/core";
+import { X } from "lucide-react";
+import { SidebarIconButton } from "@/components/layouts/global/sidebar/sidebar-ui";
 import { CommentErrorBoundary } from "@/features/comment/components/comment-error-boundary.tsx";
 import { useAtom } from "jotai";
 import { asideStateAtom } from "@/components/layouts/global/hooks/atoms/sidebar-atom.ts";
@@ -68,40 +69,37 @@ export default function Aside() {
   }
 
   return (
-    <Box p="md" style={{ height: "100%", display: "flex", flexDirection: "column" }}>
+    <div className="flex h-full flex-col">
       {component && (
         <>
           {tab !== "chat" && (
-            <Group justify="space-between" wrap="nowrap" mb="md">
-              <Title order={2} size="h6" fw={500}>{t(title)}</Title>
-              <Tooltip label={t("Close")} withArrow>
-                <ActionIcon
-                  variant="subtle"
-                  color="gray"
-                  onClick={closeAside}
-                  aria-label={t("Close")}
-                >
-                  <IconX size={18} />
-                </ActionIcon>
-              </Tooltip>
-            </Group>
+            <div className="flex h-12 shrink-0 items-center justify-between gap-2 px-4">
+              <h2 className="m-0 text-[13.5px] font-semibold text-foreground">
+                {t(title)}
+              </h2>
+              <SidebarIconButton label={t("Close")} onClick={closeAside}>
+                <X />
+              </SidebarIconButton>
+            </div>
           )}
 
           <Suspense fallback={null}>
-            {tab === "comments" || tab === "chat" ? (
+            {tab === "comments" ? (
               component
+            ) : tab === "chat" ? (
+              <div className="flex min-h-0 flex-1 flex-col p-4">{component}</div>
             ) : (
               <ScrollArea
-                style={{ height: "85vh" }}
+                style={{ flex: 1 }}
                 scrollbarSize={5}
                 type="scroll"
               >
-                <div style={{ paddingBottom: "200px" }}>{component}</div>
+                <div className="px-4 pb-48">{component}</div>
               </ScrollArea>
             )}
           </Suspense>
         </>
       )}
-    </Box>
+    </div>
   );
 }

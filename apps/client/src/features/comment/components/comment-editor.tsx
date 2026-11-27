@@ -34,7 +34,7 @@ interface CommentEditorProps {
   editable: boolean;
   placeholder?: string;
   autofocus?: boolean;
-  surface?: "default" | "muted";
+  surface?: "default" | "muted" | "inline";
 }
 
 const CommentEditor = forwardRef(

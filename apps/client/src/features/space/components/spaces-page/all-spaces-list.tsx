@@ -1,16 +1,5 @@
-import {
-  Table,
-  Text,
-  Group,
-  ActionIcon,
-  Badge,
-  Box,
-  Space,
-  Menu,
-  Anchor,
-  Tooltip,
-  VisuallyHidden,
-} from "@mantine/core";
+import { ActionIcon, Box, Menu, Tooltip } from "@mantine/core";
+import { Users } from "lucide-react";
 import { IconDots, IconSettings, IconEye, IconEyeOff } from "@tabler/icons-react";
 import StarButton from "@/features/favorite/components/star-button";
 import {
@@ -27,16 +16,11 @@ import { getSpaceUrl } from "@/lib/config";
 import { prefetchSpace } from "@/features/space/queries/space-query";
 import { SearchInput } from "@/components/common/search-input";
 import Paginate from "@/components/common/paginate";
-import NoTableResults from "@/components/common/no-table-results";
 import SpaceSettingsModal from "@/features/space/components/settings-modal";
 import SpaceStatusFilter from "@/features/space/components/space-status-filter";
 import { SpaceListStatus } from "@/features/space/types/space.types";
-import classes from "./all-spaces-list.module.css";
-import rowClasses from "@/components/ui/clickable-table-row.module.css";
-import clsx from "clsx";
 import { CustomAvatar } from "@/components/ui/custom-avatar.tsx";
 import { AvatarIconType } from "@/features/attachments/types/attachment.types.ts";
-import { AutoTooltipText } from "@/components/ui/auto-tooltip-text.tsx";
 
 function WatchButton({ spaceId, watchedIds, size = 16 }: { spaceId: string; watchedIds: Set<string>; size?: number }) {
   const { t } = useTranslation();
@@ -113,123 +97,89 @@ export default function AllSpacesList({
 
   return (
     <Box>
-      <Group gap="sm" align="flex-start">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <h2 className="m-0 mr-auto text-[13px] font-semibold text-muted-foreground">
+          {t("All spaces")}
+        </h2>
         <SearchInput onSearch={onSearch} />
         <SpaceStatusFilter status={status} onChange={onStatusChange} />
-      </Group>
+      </div>
 
-      <Space h="md" />
-
-      <Table.ScrollContainer minWidth={500}>
-        <Table highlightOnHover verticalSpacing="sm" layout="fixed">
-          <Table.Caption>
-            <VisuallyHidden>
-              {t("List of spaces in this workspace")}
-            </VisuallyHidden>
-          </Table.Caption>
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>{t("Space")}</Table.Th>
-              <Table.Th>{t("Members")}</Table.Th>
-              <Table.Th w={130}>
-                <VisuallyHidden>{t("Action")}</VisuallyHidden>
-              </Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-
-          <Table.Tbody>
-            {spaces.length > 0 ? (
-              spaces.map((space) => (
-                <Table.Tr key={space.id} className={rowClasses.row}>
-                  <Table.Td>
-                    <Anchor
-                      size="sm"
-                      underline="never"
-                      style={{
-                        cursor: "pointer",
-                        color: "var(--mantine-color-text)",
-                      }}
-                      className={clsx(classes.spaceLink, rowClasses.link)}
-                      component={Link}
-                      to={getSpaceUrl(space.slug)}
+      <ul
+        aria-label={t("List of spaces in this workspace")}
+        className="m-0 list-none overflow-hidden rounded-xl border border-subtle p-0"
+      >
+        {spaces.length > 0 ? (
+          spaces.map((space) => (
+            <li
+              key={space.id}
+              className="group/row relative flex items-center gap-3 border-b border-subtle px-3 py-2.5 transition-colors last:border-b-0 hover:bg-hover"
+              onMouseEnter={() => prefetchSpace(space.slug, space.id)}
+            >
+              <CustomAvatar
+                name={space.name}
+                avatarUrl={space.logo}
+                type={AvatarIconType.SPACE_ICON}
+                color="initials"
+                variant="filled"
+                size={32}
+                radius={8}
+              />
+              <Link
+                to={getSpaceUrl(space.slug)}
+                className="flex min-w-0 flex-1 flex-col text-inherit no-underline outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring/40"
+              >
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className="truncate text-[13.5px] font-semibold text-foreground">
+                    {space.name}
+                  </span>
+                  {space.archivedAt && (
+                    <span className="shrink-0 rounded-full bg-hover px-1.5 py-px text-[11px] font-medium text-faint">
+                      {t("Archived")}
+                    </span>
+                  )}
+                </span>
+                {space.description && (
+                  <span className="truncate text-[12px] text-faint">
+                    {space.description}
+                  </span>
+                )}
+              </Link>
+              <span className="hidden shrink-0 items-center gap-1 text-[12.5px] whitespace-nowrap text-faint sm:inline-flex">
+                <Users size={13} />
+                {formatMemberCount(space.memberCount, t)}
+              </span>
+              <div className="relative z-[1] flex shrink-0 items-center gap-0.5 opacity-60 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100">
+                <StarButton type="space" spaceId={space.id} name={space.name} size={15} />
+                <WatchButton spaceId={space.id} watchedIds={watchedIds} size={15} />
+                <Menu position="bottom-end">
+                  <Menu.Target>
+                    <ActionIcon
+                      variant="subtle"
+                      color="gray"
+                      aria-label={t("Space menu")}
                     >
-                      <Group
-                        gap="sm"
-                        wrap="nowrap"
-                        style={{ minWidth: 0 }}
-                        onMouseEnter={() => prefetchSpace(space.slug, space.id)}
-                      >
-                        <CustomAvatar
-                          name={space.name}
-                          avatarUrl={space.logo}
-                          type={AvatarIconType.SPACE_ICON}
-                          color="initials"
-                          variant="filled"
-                          size="md"
-                        />
-                        <div style={{ minWidth: 0, overflow: "hidden", maxWidth: 350 }}>
-                          <Group gap="xs" wrap="nowrap">
-                            <AutoTooltipText fz="sm" fw={500} lineClamp={1}>
-                              {space.name}
-                            </AutoTooltipText>
-                            {space.archivedAt && (
-                              <Badge
-                                variant="light"
-                                size="xs"
-                                color="gray"
-                                style={{ flexShrink: 0 }}
-                              >
-                                {t("Archived")}
-                              </Badge>
-                            )}
-                          </Group>
-                          {space.description && (
-                            <Text fz="xs" c="dimmed" lineClamp={2}>
-                              {space.description}
-                            </Text>
-                          )}
-                        </div>
-                      </Group>
-                    </Anchor>
-                  </Table.Td>
-                  <Table.Td>
-                    <Text size="sm" style={{ whiteSpace: "nowrap" }}>
-                      {formatMemberCount(space.memberCount, t)}
-                    </Text>
-                  </Table.Td>
-                  <Table.Td>
-                    <Group gap="xs" justify="flex-end" wrap="nowrap">
-                      <StarButton type="space" spaceId={space.id} name={space.name} size={16} />
-                      <WatchButton spaceId={space.id} watchedIds={watchedIds} size={16} />
-                      <Menu position="bottom-end">
-                        <Menu.Target>
-                          <ActionIcon
-                            variant="subtle"
-                            color="gray"
-                            aria-label={t("Space menu")}
-                          >
-                            <IconDots size={16} />
-                          </ActionIcon>
-                        </Menu.Target>
-                        <Menu.Dropdown>
-                          <Menu.Item
-                            leftSection={<IconSettings size={16} />}
-                            onClick={() => handleOpenSettings(space.id)}
-                          >
-                            {t("Space settings")}
-                          </Menu.Item>
-                        </Menu.Dropdown>
-                      </Menu>
-                    </Group>
-                  </Table.Td>
-                </Table.Tr>
-              ))
-            ) : (
-              <NoTableResults colSpan={3} text={emptyText} />
-            )}
-          </Table.Tbody>
-        </Table>
-      </Table.ScrollContainer>
+                      <IconDots size={15} />
+                    </ActionIcon>
+                  </Menu.Target>
+                  <Menu.Dropdown>
+                    <Menu.Item
+                      leftSection={<IconSettings size={16} />}
+                      onClick={() => handleOpenSettings(space.id)}
+                    >
+                      {t("Space settings")}
+                    </Menu.Item>
+                  </Menu.Dropdown>
+                </Menu>
+              </div>
+            </li>
+          ))
+        ) : (
+          <li className="px-4 py-10 text-center text-[13px] text-faint">
+            {emptyText ?? t("No results found...")}
+          </li>
+        )}
+      </ul>
 
       {spaces.length > 0 && (
         <Paginate

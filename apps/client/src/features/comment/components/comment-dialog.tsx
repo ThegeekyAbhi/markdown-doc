@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Dialog, Group, Stack, Text } from "@mantine/core";
+import { Dialog } from "@mantine/core";
 import { useClickOutside } from "@mantine/hooks";
 import { useAtom, useSetAtom } from "jotai";
 import {
@@ -11,7 +11,8 @@ import {
   readOnlyCommentDataAtom,
 } from "@/features/comment/atoms/comment-atom";
 import CommentEditor from "@/features/comment/components/comment-editor";
-import CommentActions from "@/features/comment/components/comment-actions";
+import { ArrowUp, Loader2, X } from "lucide-react";
+import { platformModifierLabel } from "@/lib";
 import { CommentErrorBoundary } from "@/features/comment/components/comment-error-boundary";
 import { currentUserAtom } from "@/features/user/atoms/current-user-atom";
 import { useCreateCommentMutation } from "@/features/comment/queries/comment-query";
@@ -144,48 +145,78 @@ function CommentDialog({ editor, pageId, readOnly }: CommentDialogProps) {
     setComment(newContent);
   };
 
+  const isEmpty = !comment || !(comment as any)?.content?.some?.(
+    (node: any) => (node.content && node.content.length > 0) || node.type === "image",
+  );
+
   return (
     <Dialog
       opened={true}
       onClose={handleDialogClose}
       ref={useClickOutsideRef}
       size="lg"
-      radius="md"
-      w={300}
+      radius={14}
+      w={340}
+      p={0}
       zIndex={180}
       position={{ bottom: 500, right: 50 }}
-      withCloseButton
       withBorder
+      shadow="lg"
       data-comment-dialog
       aria-label={t("Add comment")}
+      styles={{
+        root: {
+          background: "var(--overlay)",
+          borderColor: "var(--border)",
+        },
+      }}
     >
-      <Stack gap={2}>
-        <Group>
-          <CustomAvatar
-            size="sm"
-            avatarUrl={currentUser.user.avatarUrl}
-            name={currentUser.user.name}
-          />
-          <div style={{ flex: 1 }}>
-            <Group justify="space-between" wrap="nowrap">
-              <Text size="sm" fw={500} lineClamp={1}>
-                {currentUser.user.name}
-              </Text>
-            </Group>
-          </div>
-        </Group>
+      <div className="flex items-center gap-2 px-3 pt-3">
+        <CustomAvatar
+          size={22}
+          avatarUrl={currentUser.user.avatarUrl}
+          name={currentUser.user.name}
+        />
+        <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-foreground">
+          {currentUser.user.name}
+        </span>
+        <button
+          type="button"
+          onClick={handleDialogClose}
+          aria-label={t("Close")}
+          className="inline-flex size-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-faint hover:bg-hover hover:text-foreground"
+        >
+          <X size={14} />
+        </button>
+      </div>
 
-        <CommentErrorBoundary>
+      <CommentErrorBoundary>
+        <div className="px-3 pt-1 pl-[42px]">
           <CommentEditor
             onUpdate={handleCommentEditorChange}
             onSave={handleAddComment}
-            placeholder={t("Write a comment")}
+            placeholder={t("Add a comment…")}
             editable={true}
             autofocus={true}
+            surface="inline"
           />
-          <CommentActions onSave={handleAddComment} isLoading={isPending} />
-        </CommentErrorBoundary>
-      </Stack>
+        </div>
+        <div className="mt-1 flex items-center justify-between gap-2 border-t border-subtle px-3 py-2">
+          <span className="text-[11.5px] text-faint">
+            {t("{{key}}+Enter to send", { key: platformModifierLabel })}
+          </span>
+          <button
+            type="button"
+            onClick={handleAddComment}
+            onMouseDown={(e) => e.preventDefault()}
+            disabled={isPending || isEmpty}
+            className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border-0 bg-primary px-2.5 text-[12.5px] font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-default disabled:opacity-40"
+          >
+            {isPending ? <Loader2 size={13} className="animate-spin" /> : <ArrowUp size={13} strokeWidth={2.25} />}
+            {t("Comment")}
+          </button>
+        </div>
+      </CommentErrorBoundary>
     </Dialog>
   );
 }

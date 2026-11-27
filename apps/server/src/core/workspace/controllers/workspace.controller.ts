@@ -36,6 +36,8 @@ import { EnvironmentService } from '../../../integrations/environment/environmen
 import { LicenseCheckService } from '../../../integrations/environment/license-check.service';
 import { CheckHostnameDto } from '../dto/check-hostname.dto';
 import { RemoveWorkspaceUserDto } from '../dto/remove-workspace-user.dto';
+import { CreateMemberDto } from '../dto/create-member.dto';
+import { ResetMemberPasswordDto } from '../dto/reset-member-password.dto';
 import { ListWorkspaceUsersDto } from '../dto/list-workspace-users.dto';
 import { resolveWorkspaceUserListStatus } from '../workspace.util';
 import { WorkspaceRepo } from '@docmost/db/repos/workspace/workspace.repo';
@@ -175,6 +177,22 @@ export class WorkspaceController {
   }
 
   @HttpCode(HttpStatus.OK)
+  @Post('members/reset-password')
+  async resetWorkspaceMemberPassword(
+    @Body() dto: ResetMemberPasswordDto,
+    @AuthUser() user: User,
+    @AuthWorkspace() workspace: Workspace,
+  ) {
+    const ability = this.workspaceAbility.createForUser(user, workspace);
+    if (
+      ability.cannot(WorkspaceCaslAction.Manage, WorkspaceCaslSubject.Member)
+    ) {
+      throw new ForbiddenException();
+    }
+    await this.workspaceService.resetMemberPassword(user, dto, workspace.id);
+  }
+
+  @HttpCode(HttpStatus.OK)
   @Post('members/delete')
   async deleteWorkspaceMember(
     @Body() dto: RemoveWorkspaceUserDto,
@@ -263,6 +281,22 @@ export class WorkspaceController {
       workspace,
       user,
     );
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('members/create')
+  async createMember(
+    @Body() dto: CreateMemberDto,
+    @AuthUser() user: User,
+    @AuthWorkspace() workspace: Workspace,
+  ) {
+    const ability = this.workspaceAbility.createForUser(user, workspace);
+    if (
+      ability.cannot(WorkspaceCaslAction.Manage, WorkspaceCaslSubject.Member)
+    ) {
+      throw new ForbiddenException();
+    }
+    return this.workspaceInvitationService.createMember(dto, workspace, user);
   }
 
   @HttpCode(HttpStatus.OK)

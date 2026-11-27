@@ -20,6 +20,9 @@ import {
   deleteWorkspaceMember,
   deactivateWorkspaceMember,
   activateWorkspaceMember,
+  resetMemberPassword,
+  createMember,
+  ICreateMember,
 } from "@/features/workspace/services/workspace-service";
 import { IPagination, QueryParams } from "@/lib/types.ts";
 import { notifications } from "@mantine/notifications";
@@ -120,6 +123,44 @@ export function useDeactivateWorkspaceMemberMutation() {
     onSuccess: () => {
       notifications.show({ message: t("Member deactivated successfully") });
       return refreshWorkspaceMembers(queryClient);
+    },
+    onError: (error) => {
+      const errorMessage = error["response"]?.data?.message;
+      notifications.show({ message: errorMessage, color: "red" });
+    },
+  });
+}
+
+export function useCreateMemberMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation<
+    { id: string; name: string; email: string; role: string },
+    Error,
+    ICreateMember
+  >({
+    mutationFn: (data) => createMember(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["workspaceMembers"] });
+      queryClient.invalidateQueries({ queryKey: ["invitations"] });
+    },
+    onError: (error) => {
+      const errorMessage = error["response"]?.data?.message;
+      notifications.show({
+        message: Array.isArray(errorMessage) ? errorMessage[0] : errorMessage,
+        color: "red",
+      });
+    },
+  });
+}
+
+export function useResetMemberPasswordMutation() {
+  const { t } = useTranslation();
+
+  return useMutation<void, Error, { userId: string; newPassword: string }>({
+    mutationFn: (data) => resetMemberPassword(data),
+    onSuccess: () => {
+      notifications.show({ message: t("Password reset successfully") });
     },
     onError: (error) => {
       const errorMessage = error["response"]?.data?.message;

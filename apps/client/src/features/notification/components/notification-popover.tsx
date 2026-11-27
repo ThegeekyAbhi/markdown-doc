@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import React, { useId, useState } from "react";
 import {
   ActionIcon,
   Group,
@@ -29,7 +29,11 @@ import {
 } from "../queries/notification-query";
 import classes from "../notification.module.css";
 
-export function NotificationPopover() {
+export function NotificationPopover({
+  position = "bottom-end",
+}: {
+  position?: React.ComponentProps<typeof Popover>["position"];
+} = {}) {
   const { t } = useTranslation();
   const titleId = useId();
   const [opened, setOpened] = useState(false);
@@ -50,11 +54,10 @@ export function NotificationPopover() {
 
   return (
     <Popover
-      position="bottom-end"
+      position={position}
       shadow="lg"
       opened={opened}
       onChange={setOpened}
-      withArrow
       trapFocus
       returnFocus
       closeOnEscape={!isSubMenuOpen}
@@ -63,20 +66,21 @@ export function NotificationPopover() {
         <Tooltip label={t("Notifications")} withArrow>
           <ActionIcon
             variant="subtle"
-            color="dark"
-            size="sm"
+            color="gray"
+            size={28}
+            radius="sm"
             aria-label={t("Notifications")}
             aria-haspopup="dialog"
             aria-expanded={opened}
             onClick={() => setOpened((o) => !o)}
           >
             <Indicator
-              offset={5}
+              offset={3}
+              size={7}
               color="red"
-              withBorder
               disabled={unreadCount === 0}
             >
-              <IconBell size={20} />
+              <IconBell size={17} stroke={1.75} />
             </Indicator>
           </ActionIcon>
         </Tooltip>

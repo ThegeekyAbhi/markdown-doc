@@ -1,4 +1,4 @@
-import { Group, Text, Box, Badge } from "@mantine/core";
+import { Box } from "@mantine/core";
 import React, { useEffect, useRef, useState } from "react";
 import classes from "./comment.module.css";
 import { useAtom, useAtomValue } from "jotai";
@@ -123,55 +123,55 @@ function CommentListItem({
   }
 
   return (
-    <Box ref={ref} pb="xs">
-      <Group>
+    <Box ref={ref} className="pb-3">
+      <div className="flex h-6 items-center gap-2">
         <CustomAvatar
-          size="sm"
+          size={22}
           avatarUrl={comment.creator.avatarUrl}
           name={comment.creator.name}
         />
-
-        <div style={{ flex: 1 }}>
-          <Group justify="space-between" wrap="nowrap">
-            <Text size="sm" fw={500} lineClamp={1}>
-              {comment.creator.name}
-            </Text>
-
-            <div style={{ visibility: hovered ? "visible" : "hidden" }}>
-              {!comment.parentCommentId && canComment && (
-                <ResolveComment
-                  editor={editor}
-                  commentId={comment.id}
-                  pageId={comment.pageId}
-                  resolvedAt={comment.resolvedAt}
-                />
-              )}
-
-              <CommentMenu
-                commentId={comment.id}
-                onEditComment={handleEditToggle}
-                onDeleteComment={handleDeleteComment}
-                onResolveComment={handleResolveComment}
-                canEdit={currentUser?.user?.id === comment.creatorId}
-                canManage={
-                  currentUser?.user?.id === comment.creatorId ||
-                  userSpaceRole === "admin"
-                }
-                isResolved={comment.resolvedAt != null}
-                isParentComment={!comment.parentCommentId}
-              />
-            </div>
-          </Group>
-
-          <Group gap="xs">
-            <Text size="xs" fw={500} c="dimmed">
-              {createdAtAgo}
-            </Text>
-          </Group>
+        <div className="flex min-w-0 flex-1 items-baseline gap-1.5">
+          <span className="truncate text-[13px] font-semibold text-foreground">
+            {comment.creator.name}
+          </span>
+          <span
+            className="shrink-0 text-[12px] text-faint"
+            title={new Date(comment.createdAt).toLocaleString()}
+          >
+            {createdAtAgo}
+          </span>
         </div>
-      </Group>
 
-      <div>
+        <div
+          className="flex shrink-0 items-center gap-0.5 transition-opacity"
+          style={{ opacity: hovered ? 1 : 0 }}
+        >
+          {!comment.parentCommentId && canComment && (
+            <ResolveComment
+              editor={editor}
+              commentId={comment.id}
+              pageId={comment.pageId}
+              resolvedAt={comment.resolvedAt}
+            />
+          )}
+
+          <CommentMenu
+            commentId={comment.id}
+            onEditComment={handleEditToggle}
+            onDeleteComment={handleDeleteComment}
+            onResolveComment={handleResolveComment}
+            canEdit={currentUser?.user?.id === comment.creatorId}
+            canManage={
+              currentUser?.user?.id === comment.creatorId ||
+              userSpaceRole === "admin"
+            }
+            isResolved={comment.resolvedAt != null}
+            isParentComment={!comment.parentCommentId}
+          />
+        </div>
+      </div>
+
+      <div className="pl-[30px] pt-0.5">
         {!comment.parentCommentId && comment?.selection && (
           <Box
             className={classes.textSelection}
@@ -186,7 +186,7 @@ function CommentListItem({
             tabIndex={0}
             aria-label={t("Jump to comment selection")}
           >
-            <Text size="sm">{comment?.selection}</Text>
+            <span className="line-clamp-2">{comment?.selection}</span>
           </Box>
         )}
 

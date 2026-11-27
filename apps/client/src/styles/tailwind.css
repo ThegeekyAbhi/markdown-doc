@@ -1,0 +1,62 @@
+/*
+ * Tailwind v4 next to Mantine.
+ * - No Preflight: Mantine owns the base styles.
+ * - Mantine's styles are loaded into @layer mantine (see main.tsx), placed
+ *   before utilities so Tailwind classes can override Mantine components.
+ * - Unlayered CSS (CSS modules, editor styles) still wins over both.
+ */
+@layer theme, base, mantine, components, utilities;
+
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "tw-animate-css";
+
+@source "../";
+
+@custom-variant dark (&:where([data-mantine-color-scheme=dark], [data-mantine-color-scheme=dark] *));
+
+@theme inline {
+  --font-sans: var(--font-ui);
+  --font-mono: var(--font-code);
+
+  /* shadcn/ui semantic names */
+  --color-background: var(--canvas);
+  --color-foreground: var(--foreground);
+  --color-card: var(--raised);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--overlay);
+  --color-popover-foreground: var(--foreground);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--accent-text);
+  --color-secondary: var(--raised);
+  --color-secondary-foreground: var(--foreground);
+  --color-muted: var(--hover);
+  --color-muted-foreground: var(--muted);
+  --color-accent: var(--selection);
+  --color-accent-foreground: var(--foreground);
+  --color-destructive: var(--danger);
+  --color-border: var(--border-strong);
+  --color-input: var(--border-strong);
+  --color-ring: var(--focus);
+
+  /* workspace extras */
+  --color-canvas: var(--canvas);
+  --color-chrome: var(--chrome);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-overlay: var(--overlay);
+  --color-faint: var(--faint);
+  --color-subtle: var(--border);
+  --color-strong: var(--border-strong);
+  --color-hover: var(--hover);
+  --color-selection: var(--selection);
+
+  --radius-sm: var(--rad-sm);
+  --radius-md: var(--rad-md);
+  --radius-lg: var(--rad-lg);
+  --radius-xl: var(--rad-xl);
+
+  --shadow-sm: var(--elev-sm);
+  --shadow-md: var(--elev-md);
+  --shadow-lg: var(--elev-lg);
+}

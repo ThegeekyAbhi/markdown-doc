@@ -1,107 +1,56 @@
-import { Text, Card, rem, Group, Button, Skeleton, Title } from "@mantine/core";
+import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { ArrowRight } from "lucide-react";
 import {
-  prefetchSpace,
   prefetchSpacesPage,
   useGetSpacesQuery,
 } from "@/features/space/queries/space-query.ts";
-import { getSpaceUrl } from "@/lib/config.ts";
-import { Link } from "react-router-dom";
-import classes from "./space-carousel.module.css";
-import { formatMemberCount } from "@/lib";
-import { useTranslation } from "react-i18next";
-import { IconArrowRight } from "@tabler/icons-react";
-import { CustomAvatar } from "@/components/ui/custom-avatar.tsx";
-import { AvatarIconType } from "@/features/attachments/types/attachment.types.ts";
-import CardCarousel from "@/components/ui/card-carousel";
+import { useFavoriteIds } from "@/features/favorite/queries/favorite-query";
+import { SpaceTile, spaceTileGridClass } from "./space-tile";
 
-function SpaceCardSkeleton() {
-  return (
-    <Card p="xs" radius="md" withBorder className={classes.card}>
-      <Card.Section className={classes.cardSection} h={40} />
-      <Skeleton circle height={38} width={38} mt={rem(-20)} />
-      <Skeleton height={14} mt="xs" width="70%" radius="xl" />
-      <Skeleton height={10} mt="md" width="40%" radius="xl" />
-    </Card>
-  );
-}
+const MAX = 6;
 
+/** "Your spaces" section on Home. */
 export default function SpaceCarousel() {
   const { t } = useTranslation();
   const { data, isPending } = useGetSpacesQuery({ limit: 20 });
-
-  if (isPending) {
-    return (
-      <>
-        <Group justify="space-between" align="center" mb="md">
-          <Title order={2} size="h6" fw={500}>
-            {t("Spaces you belong to")}
-          </Title>
-        </Group>
-        <CardCarousel ariaLabel={t("Spaces you belong to")}>
-          {Array.from({ length: 4 }, (_, i) => (
-            <SpaceCardSkeleton key={i} />
-          ))}
-        </CardCarousel>
-      </>
-    );
-  }
-
-  const cards = data?.items.map((space) => (
-    <Card
-      key={space.id}
-      p="xs"
-      radius="md"
-      component={Link}
-      to={getSpaceUrl(space.slug)}
-      onMouseEnter={() => prefetchSpace(space.slug, space.id)}
-      className={classes.card}
-      withBorder
-    >
-      <Card.Section className={classes.cardSection} h={40}></Card.Section>
-      <CustomAvatar
-        name={space.name}
-        avatarUrl={space.logo}
-        type={AvatarIconType.SPACE_ICON}
-        color="initials"
-        variant="filled"
-        size="md"
-        mt={rem(-20)}
-      />
-
-      <Text fz="md" fw={500} mt="xs" className={classes.title}>
-        {space.name}
-      </Text>
-
-      <Text c="dimmed" size="xs" fw={700} mt="md">
-        {formatMemberCount(space.memberCount, t)}
-      </Text>
-    </Card>
-  ));
+  const favoriteIds = useFavoriteIds("space");
+  const spaces = data?.items ?? [];
 
   return (
-    <>
-      <Group justify="space-between" align="center" mb="md">
-        <Title order={2} size="h6" fw={500}>
-          {t("Spaces you belong to")}
-        </Title>
-      </Group>
+    <section>
+      <div className="mb-2.5 flex items-center justify-between">
+        <h2 className="m-0 text-[13px] font-semibold text-muted-foreground">
+          {t("Your spaces")}
+        </h2>
+        <Link
+          to="/spaces"
+          onMouseEnter={prefetchSpacesPage}
+          className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[12.5px] font-medium text-faint no-underline transition-colors hover:bg-hover hover:text-foreground"
+        >
+          {t("All spaces")}
+          <ArrowRight size={13} />
+        </Link>
+      </div>
 
-      <CardCarousel ariaLabel={t("Spaces you belong to")}>{cards}</CardCarousel>
-
-      {data?.items && data.items.length > 1 && (
-        <Group justify="flex-end" mt="lg">
-          <Button
-            component={Link}
-            to="/spaces"
-            variant="subtle"
-            rightSection={<IconArrowRight size={16} />}
-            size="sm"
-            onMouseEnter={prefetchSpacesPage}
-          >
-            {t("View all spaces")}
-          </Button>
-        </Group>
-      )}
-    </>
+      <div className={spaceTileGridClass}>
+        {isPending
+          ? Array.from({ length: 3 }, (_, i) => (
+              <div
+                key={i}
+                className="h-[60px] animate-pulse rounded-xl border border-subtle bg-hover"
+              />
+            ))
+          : spaces
+              .slice(0, MAX)
+              .map((space) => (
+                <SpaceTile
+                  key={space.id}
+                  space={space}
+                  favorited={favoriteIds.has(space.id)}
+                />
+              ))}
+      </div>
+    </section>
   );
 }

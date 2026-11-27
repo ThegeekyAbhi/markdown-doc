@@ -2397,5 +2397,11 @@
   "Link actions": "Link actions",
   "Remove from list": "Remove from list",
   "Remove {{name}} from list": "Remove {{name}} from list",
-  "Failed to remove workspace from list": "Failed to remove workspace from list"
+  "Failed to remove workspace from list": "Failed to remove workspace from list",
+  "Reset password": "Reset password",
+  "Reset password for {{name}}": "Reset password for {{name}}",
+  "Generate password": "Generate password",
+  "Minimum 8 characters": "Minimum 8 characters",
+  "Password reset successfully": "Password reset successfully",
+  "Set a new password and share it with the member. They will be logged out everywhere and can change it later in their account settings.": "Set a new password and share it with the member. They will be logged out everywhere and can change it later in their account settings."
 }

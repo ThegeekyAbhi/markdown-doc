@@ -1,16 +1,11 @@
 import { useEffect, useState } from "react";
-import { ScrollArea, Text, Divider, Modal, UnstyledButton, Tooltip, Badge } from "@mantine/core";
+import { ScrollArea, Tooltip } from "@mantine/core";
+import { Ellipsis, LayoutGrid, LayoutTemplate, Star } from "lucide-react";
 import {
-  IconHome,
-  IconClock,
-  IconStar,
-  IconLayoutGrid,
-  IconSettings,
-  IconUserPlus,
-  IconTemplate,
-} from "@tabler/icons-react";
-import { Link, useLocation } from "react-router-dom";
-import classes from "./global-sidebar.module.css";
+  SidebarRow,
+  SidebarSection,
+} from "@/components/layouts/global/sidebar/sidebar-ui";
+import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAtom } from "jotai";
 import { mobileSidebarAtom } from "@/components/layouts/global/hooks/atoms/sidebar-atom";
@@ -25,8 +20,6 @@ import {
 } from "@/features/space/queries/space-query";
 import { prefetchTemplates } from "@/ee/template/queries/template-query";
 import { getSpaceUrl } from "@/lib/config";
-import { useDisclosure } from "@mantine/hooks";
-import { WorkspaceInviteForm } from "@/features/workspace/components/members/components/workspace-invite-form";
 import { CustomAvatar } from "@/components/ui/custom-avatar";
 import { AvatarIconType } from "@/features/attachments/types/attachment.types";
 import { useHasFeature } from "@/ee/hooks/use-feature";
@@ -42,22 +35,21 @@ export default function GlobalSidebar() {
   const hasTemplates = useHasFeature(Feature.TEMPLATES);
   const upgradeLabel = useUpgradeLabel();
   const mainNavItems = [
-    { label: "Home", icon: IconHome, path: "/home" },
     {
       label: "Favorites",
-      icon: IconStar,
+      icon: Star,
       path: "/favorites",
       prefetch: () => prefetchFavorites("page"),
     },
     {
       label: "Spaces",
-      icon: IconLayoutGrid,
+      icon: LayoutGrid,
       path: "/spaces",
       prefetch: () => prefetchSpacesPage(),
     },
     {
       label: "Templates",
-      icon: IconTemplate,
+      icon: LayoutTemplate,
       path: "/templates",
       disabled: !hasTemplates,
       prefetch: () => prefetchTemplates(),
@@ -71,8 +63,6 @@ export default function GlobalSidebar() {
       const cmp = (a.space!.name ?? "").localeCompare(b.space!.name ?? "", undefined, { sensitivity: "base" });
       return cmp !== 0 ? cmp : a.id.localeCompare(b.id);
     });
-  const [inviteOpened, { open: openInvite, close: closeInvite }] =
-    useDisclosure(false);
 
   useEffect(() => {
     setActive(location.pathname);
@@ -85,136 +75,86 @@ export default function GlobalSidebar() {
   };
 
   return (
-    <div className={classes.navbar}>
-      <ScrollArea w="100%" style={{ flex: 1 }}>
-        <div className={classes.section}>
-          {mainNavItems.map((item) =>
-            item.disabled ? (
-              <Tooltip
-                key={item.label}
-                label={upgradeLabel}
-                position="right"
-                withArrow
-              >
-                <UnstyledButton
-                  className={classes.link}
-                  data-disabled
-                  aria-disabled="true"
-                  tabIndex={-1}
+    <div className="flex min-h-0 flex-1 flex-col">
+      <ScrollArea w="100%" style={{ flex: 1 }} scrollbarSize={6}>
+        <div className="flex flex-col gap-4 px-2 pt-1 pb-4">
+          <SidebarSection>
+            {mainNavItems.map((item) =>
+              item.disabled ? (
+                <Tooltip
+                  key={item.label}
+                  label={upgradeLabel}
+                  position="right"
+                  withArrow
                 >
-                  <item.icon className={classes.linkIcon} stroke={2} />
-                  <span>{t(item.label)}</span>
-                </UnstyledButton>
-              </Tooltip>
+                  <span>
+                    <SidebarRow
+                      icon={<item.icon />}
+                      label={t(item.label)}
+                      disabled
+                    />
+                  </span>
+                </Tooltip>
+              ) : (
+                <SidebarRow
+                  key={item.label}
+                  to={item.path}
+                  icon={<item.icon />}
+                  label={t(item.label)}
+                  active={active === item.path}
+                  onClick={handleNavClick}
+                  onMouseEnter={item.prefetch}
+                />
+              ),
+            )}
+          </SidebarSection>
+
+          <SidebarSection label={t("Favorite spaces")}>
+            {!isFavoritesPending && sortedFavoriteSpaces.length === 0 ? (
+              <p className="m-0 px-2 py-1 text-[12.5px] text-faint">
+                {t("Favorite spaces appear here")}
+              </p>
             ) : (
-              <Link
-                key={item.label}
-                className={classes.link}
-                data-active={active === item.path || undefined}
-                aria-current={active === item.path ? "page" : undefined}
-                to={item.path}
-                onClick={handleNavClick}
-                onMouseEnter={item.prefetch}
-              >
-                <item.icon className={classes.linkIcon} stroke={2} />
-                <span>{t(item.label)}</span>
-              </Link>
-            ),
-          )}
-        </div>
-
-        <Divider my="xs" />
-        <div className={classes.section}>
-          <Text component="h2" className={classes.sectionHeader}>{t("Favorite spaces")}</Text>
-          {!isFavoritesPending && sortedFavoriteSpaces.length === 0 ? (
-            <Text size="xs" c="dimmed" pl="xs" py={4}>
-              {t("Favorite spaces appear here")}
-            </Text>
-          ) : (
-            <>
-              {sortedFavoriteSpaces.slice(0, 10).map((fav) => (
-                <Link
-                  key={fav.id}
-                  className={classes.spaceItem}
-                  to={getSpaceUrl(fav.space!.slug)}
-                  onClick={handleNavClick}
-                  onMouseEnter={() =>
-                    prefetchSpace(fav.space!.slug, fav.space!.id)
-                  }
-                >
-                  <CustomAvatar
-                    name={fav.space!.name}
-                    avatarUrl={fav.space!.logo}
-                    type={AvatarIconType.SPACE_ICON}
-                    color="initials"
-                    variant="filled"
-                    size={20}
+              <>
+                {sortedFavoriteSpaces.slice(0, 10).map((fav) => (
+                  <SidebarRow
+                    key={fav.id}
+                    to={getSpaceUrl(fav.space!.slug)}
+                    onClick={handleNavClick}
+                    onMouseEnter={() =>
+                      prefetchSpace(fav.space!.slug, fav.space!.id)
+                    }
+                    icon={
+                      <CustomAvatar
+                        name={fav.space!.name}
+                        avatarUrl={fav.space!.logo}
+                        type={AvatarIconType.SPACE_ICON}
+                        color="initials"
+                        variant="filled"
+                        size={18}
+                        radius={5}
+                      />
+                    }
+                    label={fav.space!.name}
+                    trailing={
+                      fav.space!.archivedAt ? t("Archived") : undefined
+                    }
                   />
-                  <Text size="sm" fw={500} lineClamp={1}>
-                    {fav.space!.name}
-                  </Text>
-                  {fav.space!.archivedAt && (
-                    <Badge
-                      size="xs"
-                      variant="light"
-                      color="gray"
-                      style={{ flexShrink: 0 }}
-                    >
-                      {t("Archived")}
-                    </Badge>
-                  )}
-                </Link>
-              ))}
-              {sortedFavoriteSpaces.length > 10 && (
-                <Link
-                  className={classes.spaceItem}
-                  to="/spaces"
-                  onClick={handleNavClick}
-                  onMouseEnter={() => prefetchSpacesPage()}
-                >
-                  <Text size="xs" c="dimmed">
-                    {t("View all")}
-                  </Text>
-                </Link>
-              )}
-            </>
-          )}
+                ))}
+                {sortedFavoriteSpaces.length > 10 && (
+                  <SidebarRow
+                    to="/spaces"
+                    onClick={handleNavClick}
+                    onMouseEnter={() => prefetchSpacesPage()}
+                    icon={<Ellipsis />}
+                    label={t("View all")}
+                  />
+                )}
+              </>
+            )}
+          </SidebarSection>
         </div>
-
       </ScrollArea>
-
-      <div className={classes.bottomSection}>
-        <UnstyledButton
-          className={classes.link}
-          onClick={openInvite}
-        >
-          <IconUserPlus className={classes.linkIcon} stroke={2} />
-          <span>{t("Invite People")}</span>
-        </UnstyledButton>
-        <Link
-          className={classes.link}
-          data-active={active.startsWith("/settings") || undefined}
-          aria-current={active.startsWith("/settings") ? "page" : undefined}
-          to="/settings/account/profile"
-          onClick={handleNavClick}
-        >
-          <IconSettings className={classes.linkIcon} stroke={2} />
-          <span>{t("Settings")}</span>
-        </Link>
-      </div>
-
-      <Modal
-        size="550"
-        opened={inviteOpened}
-        onClose={closeInvite}
-        title={t("Invite new members")}
-        centered
-      >
-        <Divider size="xs" mb="xs" />
-        <ScrollArea h="80%">
-          <WorkspaceInviteForm onClose={closeInvite} />
-        </ScrollArea>
-      </Modal>
     </div>
   );
 }
